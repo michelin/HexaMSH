@@ -33,3 +33,16 @@ Please work with only one CAD file per directory, otherwise HexaMSH will complai
 Contributions are welcome. Please read the [Contributing Guide](https://github.com/michelin/HexaMSH/blob/main/CONTRIBUTING.md) before
 opening an issue or submitting a pull request. All contributors are expected to follow
 the [Code of Conduct](https://github.com/michelin/HexaMSH/blob/main/CODE_OF_CONDUCT.md).
+
+
+## Release Notes
+
+### 1.0.4
+Fix shortcut issue on Linux 
+Add antialiasing by default
+
+### 1.0.3
+First release
+
+### 1.0.1 and 1.0.2 
+Tests on PyPI
