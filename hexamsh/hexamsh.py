@@ -719,6 +719,7 @@ def initializeGUI(debug=False):
     goption.setNumber("Geometry.VolumeType", 1)
     goption.setNumber("Mesh.VolumeEdges", 1)
     goption.setNumber("Mesh.SurfaceFaces", 1)
+    goption.setNumber("General.Antialiasing", 1)
 
     # Default color palette.
     goption.setColor("Geometry.Color.Points", 0, 0, 0, 255)
