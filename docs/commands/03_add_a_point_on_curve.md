@@ -12,7 +12,7 @@ Adds one point on each selected curve at a given ratio.
 
 Use this command to insert point(s) on selected curve(s).
 The point location is controlled by the GUI ratio parameter `Geometry/Add/A point on a curve (ratio)` in `[0, 1]`.
-The ratio can now be adapted internally before geometry fragmentation to keep point insertion valid on impacted topology. Press `e` to validate the point(s) position.
+The ratio can now be adapted internally before geometry fragmentation to keep point insertion valid on impacted topology. The ratio can be adjusted in ONELAB while the preview is displayed; press `Enter` to validate the point(s) position or `q` to cancel.
 
 ### Inputs
 
@@ -27,7 +27,7 @@ The ratio can now be adapted internally before geometry fragmentation to keep po
 
 ### Basic usage
 
-Run from the GUI with `Geometry/Add/A point on a curve (ratio)`, set the ratio, then select one or more curves.
+Click the `Geometry/Add/A point on a curve` button, select one or more curves, then adjust `Geometry/Add/A point on a curve (ratio)` while previewing.
 If needed, the command adapts the ratio before fragmenting geometry and creating the final point(s).
 
 

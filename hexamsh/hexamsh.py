@@ -252,11 +252,16 @@ def addPointOnCurveCommand():
         "Info    : Adjust ratio in ONELAB, press 'enter' to validate or 'q' to cancel"
     )
 
+    # Enter also commits a value typed in the ONELAB field: it must not validate
+    # unless it is a fresh press, made apart from a ratio change.
+    last_change = monotonic()
+    enter_released = False
     while True:
         gmsh.fltk.wait(0.1)
         new_ratio = gonelab.getNumber("Geometry/Add/A point on a curve (ratio)")[0]
         if new_ratio != ratio:
             ratio = new_ratio
+            last_change = monotonic()
             _update_preview_points(ratio)
 
         if keyboard.is_pressed("q"):
@@ -264,7 +269,9 @@ def addPointOnCurveCommand():
             print("Info    : Action cancelled.")
             return False
 
-        if keyboard.is_pressed("enter"):
+        if not keyboard.is_pressed("enter"):
+            enter_released = True
+        elif enter_released and monotonic() - last_change > 0.5:
             break
 
     _clear_preview_points()
@@ -401,10 +408,12 @@ def applyViewMode(mode):
 def checkForEvent(study_name, debug):
     """Handle ONELAB actions from GUI and trigger geometry/mesh updates."""
     action = gonelab.getString("ONELAB/Action")
-    if action and action[0] == "check":
+    if action and (
+        action[0] == "check" or action[0].startswith(("Geometry/", "View/"))
+    ):
         gonelab.setString("ONELAB/Action", [""])
 
-        executeAction(study_name, debug)
+        executeAction(study_name, debug, action[0])
         hideGhostPoints()
         gmsh.graphics.draw()
 
@@ -448,8 +457,8 @@ def cleanSelections():
     _set_color(gmodel.getEntities(1), 0, 0, 255, 255)
 
 
-def executeAction(study_name, _debug):
-    """Dispatch and execute current ONELAB geometry/mesh action."""
+def executeAction(study_name, _debug, button=None):
+    """Execute the geometry/view action named by a ONELAB button and apply mesh settings."""
 
     def _get_number_value(param):
         values = gonelab.getNumber(param)
@@ -458,7 +467,7 @@ def executeAction(study_name, _debug):
     geometry_action = {
         "Geometry/Add/A surface by curve loop": addSurfaceByCurveCommand,
         "Geometry/Add/A surface by point loop": addSurfaceByPointCommand,
-        "Geometry/Add/A point on a curve (ratio)": addPointOnCurveCommand,
+        "Geometry/Add/A point on a curve": addPointOnCurveCommand,
         "Geometry/Add/A volume between two surfaces": addVolumeBetweenTwoSurfacesCommand,
         "Geometry/Project/A point on a curve": projectPointOnCurveCommand,
         "Geometry/Project/A surface on a surface": projectSurfaceOnSurfaceCommand,
@@ -478,12 +487,8 @@ def executeAction(study_name, _debug):
         "Geometry/Heal/ CAD": healCADCommand,
         "Geometry/Heal/ Surfaces": rebuildSurfacesCommand,
     }
-    for param, action in geometry_action.items():
-        if _get_number_value(param) != 0:
-            action()
-            break
-    for param, action in geometry_action.items():
-        gonelab.setNumber(param, [0])
+    if button in geometry_action:
+        geometry_action[button]()
 
     view_action = {
         "View/Show all volumes": showAllVolumesCommand,
@@ -491,15 +496,9 @@ def executeAction(study_name, _debug):
         "View/Hide all non-meshable volumes": hideNonMeshableVolumesCommand,
         "View/Hide volumes by selecting a surface": hideNonMeshableVolumesBySelectionCommand,
     }
-    view_action_executed = False
-    for param, action in view_action.items():
-        if _get_number_value(param) != 0:
-            action()
-            view_action_executed = True
-            break
+    view_action_executed = button in view_action
     if view_action_executed:
-        for param in view_action:
-            gonelab.setNumber(param, [0])
+        view_action[button]()
 
     mesh_action = {
         "Mesh/Set number of nodes on /All edges": setNumberOfNodesOnAllEdgesCommand,
@@ -647,7 +646,6 @@ def hideGhostPoints():
 def hideMeshableVolumesCommand():
     """Hide all meshable surfaces and keep only non-meshable ones visible."""
     applyViewMode(0)
-    _set_view_checkboxes("View/Hide all meshable volumes")
     return True
 
 
@@ -668,7 +666,6 @@ def hideNonMeshableVolumesBySelectionCommand():
     gmodel.setVisibility([(2, s) for s in to_hide], 0)
     _refresh_curves_and_points_visibility()
     _view_state["mode"] = 3
-    _set_view_checkboxes("View/Hide volumes by selecting a surface")
     print(
         "Info    : Hidden non-meshable connected patch "
         f"starting from surface {selected_surface}"
@@ -679,7 +676,6 @@ def hideNonMeshableVolumesBySelectionCommand():
 def hideNonMeshableVolumesCommand():
     """Hide all non-meshable surfaces and keep only meshable ones visible."""
     applyViewMode(1)
-    _set_view_checkboxes("View/Hide all non-meshable volumes")
     return True
 
 
@@ -1177,7 +1173,6 @@ def setNumberOfNodesOnAllEdgesCommand(nb_nodes=None):
 def showAllVolumesCommand():
     """Show all volumes/surfaces and related curves/points."""
     applyViewMode(2)
-    _set_view_checkboxes("View/Show all volumes")
     return True
 
 
@@ -1426,18 +1421,6 @@ def _refresh_selection_highlights(dim, selection, mesh=False):
         checkMeshable()
 
     _highlight_entities_in_red([(dim, tag) for tag in selection])
-
-
-def _set_view_checkboxes(active_param):
-    """Mark one view checkbox as active and clear the others."""
-    view_params = [
-        "View/Show all volumes",
-        "View/Hide all meshable volumes",
-        "View/Hide all non-meshable volumes",
-        "View/Hide volumes by selecting a surface",
-    ]
-    for param in view_params:
-        gonelab.setNumber(param, [1 if param == active_param else 0])
 
 
 def _set_color(entities, r, g, b, a=255):
