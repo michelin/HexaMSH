@@ -37,6 +37,15 @@ the [Code of Conduct](https://github.com/michelin/HexaMSH/blob/main/CODE_OF_COND
 
 ## Release Notes
 
+### 1.1.0
+GUI actions are buttons instead of checkboxes, with a green button for the running action
+Add a point on a curve: `point ratio` shown under its button, adjustable during the preview, `Enter` to validate
+Set number of nodes on one edge / all edges: buttons with a `number of nodes` field
+Click another button or use another shortcut to cancel the current selection and run the new action
+Double-click a button to repeat its action in a loop; click it again or press `Esc` to stop
+`Esc` cancels the current selection
+New Write section: Write CAD (STEP) and Write mesh (after Mesh CAD) write to the `output` folder, closing the GUI also writes the mesh there
+
 ### 1.0.4
 Fix shortcut issue on Linux 
 Add antialiasing by default
