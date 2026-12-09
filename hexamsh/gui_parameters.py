@@ -15,7 +15,7 @@ ALL_EDGES_NODES_PARAMETER = f"{ALL_EDGES_NODES} (nodes)"
 # No "Aspect": ONELAB then gives the button the whole row (an "Aspect" button only
 # gets half of it), drawn flat, so it is tinted with "Highlight" to look like one.
 BUTTONS = [
-    "Geometry/Undo previous action",
+    "Geometry/ Undo previous action",  # the space sorts it first in its section
     "Geometry/Heal/ CAD",
     "Geometry/Heal/ Surfaces",
     "Geometry/Add/A point on a curve",
