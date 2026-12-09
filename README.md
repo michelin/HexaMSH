@@ -37,6 +37,9 @@ the [Code of Conduct](https://github.com/michelin/HexaMSH/blob/main/CODE_OF_COND
 
 ## Release Notes
 
+### 1.1.1
+Force version.py
+
 ### 1.1.0
 GUI actions are buttons instead of checkboxes, with a green button for the running action
 
