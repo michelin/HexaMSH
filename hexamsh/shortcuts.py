@@ -7,7 +7,14 @@ from ctypes import wintypes
 from threading import Event
 
 import gmsh
-import keyboard
+
+try:
+    import keyboard
+except ImportError:
+    keyboard = None
+    print(
+        "Warning : If you want to use the keyboard shortcuts, execute hexamsh with admin rights."
+    )
 
 if not gmsh.isInitialized():
     gmsh.initialize(interruptible=False)
@@ -78,12 +85,23 @@ def selecting_entities():
 
 def _add_hotkey(hotkey, callback):
     """Register a hotkey that only runs while the Gmsh window is focused."""
+    global keyboard
+
+    if keyboard is None:
+        return None
 
     def callback_if_focused():
         if is_gmsh_focused() and not is_selection_in_progress():
             callback()
 
-    return keyboard.add_hotkey(hotkey, callback_if_focused)
+    try:
+        return keyboard.add_hotkey(hotkey, callback_if_focused)
+    except ImportError:
+        keyboard = None
+        print(
+            "Warning : If you want to use the keyboard shortcuts, execute hexamsh with admin rights."
+        )
+        return None
 
 
 def toggleSurfaceTypeCommand():
