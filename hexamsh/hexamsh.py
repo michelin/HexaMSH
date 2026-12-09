@@ -549,7 +549,7 @@ def executeAction(study_name, _debug, button=None):
         "Geometry/Split/A volume by a point loop": splitByPointLoopCommand,
         "Geometry/Split/A triangle surface": splitTriangleSurfaceCommand,
         "Geometry/Split/A wedge volume": splitWedgeVolumeCommand,
-        "Geometry/Undo previous action": lambda: getPreviousCADCommand(study_name),
+        "Geometry/ Undo previous action": lambda: getPreviousCADCommand(study_name),
         "Geometry/Heal/ CAD": healCADCommand,
         "Geometry/Heal/ Surfaces": rebuildSurfacesCommand,
     }

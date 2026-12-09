@@ -209,7 +209,7 @@ def toggleSurfaceTypeCommand():
 
 _add_hotkey(
     "ctrl+z",
-    lambda: _trigger_action("Geometry/Undo previous action"),
+    lambda: _trigger_action("Geometry/ Undo previous action"),
 )
 _add_hotkey(
     "h",
