@@ -112,3 +112,18 @@ python replay.py
 ```
 
 This is useful to automate mesh generation for design-of-experiments workflows.
+
+
+## Release Notes
+
+### 1.0.4
+Fix shortcut issue on Linux 
+Add antialiasing by default
+
+### 1.0.3
+First release
+
+### 1.0.1 and 1.0.2 
+Tests on PyPI
+
+
