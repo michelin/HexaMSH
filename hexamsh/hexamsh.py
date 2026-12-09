@@ -431,9 +431,7 @@ def _resolve_button(button):
         and clicked_at - previous_time <= _DOUBLE_CLICK_DELAY
     ):
         shortcuts.start_repeat(button)
-        print(
-            f"Info    : Loop on '{button}', click it again or press 'esc' to stop"
-        )
+        print(f"Info    : Loop on '{button}', click it again or press 'esc' to stop")
     return button
 
 
@@ -662,6 +660,7 @@ def finalizeGmsh(study_name):
             }
         )
     hc.writeMesh(in_output_folder=True)
+
 
 def writeMeshCommand(study_name):
     """Write the current mesh to `<study_name>.msh`, as closing the GUI does."""
