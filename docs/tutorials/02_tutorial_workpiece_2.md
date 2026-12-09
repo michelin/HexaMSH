@@ -280,7 +280,7 @@ Follow the same sequence:
     ![tuto_2_other_part_2_warning](../images/tuto_2_other_part_2_warning.png){width="700"}
     </figure>
 
-    Instead, use [Add a point on a curve](../../commands/03_add_a_point_on_curve/). Adjust the ratio, select the curves to split, and double-click to finish the selection. Adjust the ratio again if needed, then press `E` to validate the split.
+    Instead, use [Add a point on a curve](../../commands/03_add_a_point_on_curve/). Adjust the ratio, select the curves to split, and double-click to finish the selection. Adjust the ratio again if needed, then press `Enter` to validate the split.
 
     <figure markdown="span">
     ![tuto_2_other_part_2_split_curve](../images/tuto_2_other_part_2_split_curve.png){width="700"}
