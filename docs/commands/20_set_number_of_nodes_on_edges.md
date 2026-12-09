@@ -15,9 +15,9 @@ Use it when you need exact control over mesh density along specific edges.
 
 ### Basic usage
 
-1. Run **Mesh/Set number of nodes on /One edge**.
-2. Select one or more edges.
-3. Enter the desired node count (integer).
+1. Set `number of nodes` under the **Mesh/Set number of nodes on one edge** button (it can also be changed while selecting).
+2. Click the button (or press `N`) and select one or more edges.
+3. Finish the selection: HexaMSH applies the node count to the selected edges.
 
 HexaMSH automatically re-meshes the model.
 

@@ -431,7 +431,7 @@ The result is:
 ![tuto_2_split_propostion_7_done](../images/tuto_2_split_propostion_7_done.png){width="700"}
 </figure>
 
-Remove the orange surface created by the infinite-plane split with [Remove surfaces](../../commands/16_remove_surface/) (`R`), double-click to finish the selection:
+Remove the orange surface created by the infinite-plane split with [Remove surfaces](../../commands/18_remove_surfaces/) (`R`), double-click to finish the selection:
 
 <figure markdown="span">
 ![tuto_2_split_remove_surface](../images/tuto_2_split_remove_surface.png){width="700"}
@@ -456,14 +456,14 @@ Click **Mesh CAD** at the bottom of the left panel to generate a structured hexa
 ![tuto_2_mesh_cad](../images/tuto_2_mesh_cad.png){width="700"}
 </figure>
 
-By default, five nodes are assigned to every edge. To use three nodes on selected edges, use [Set number of nodes on edges](../../commands/17_set_number_of_nodes_on_edges/):
+By default, five nodes are assigned to every edge. To use three nodes on selected edges, use [Set number of nodes on edges](../../commands/20_set_number_of_nodes_on_edges/):
 
 <figure markdown="span">
 ![tuto_2_set_3_nodes](../images/tuto_2_set_3_nodes.png){width="700"}
 </figure>
 
 
-To assign `n` nodes to a group of wider edges, use [Set number of nodes on all edges](../../commands/18_set_number_of_nodes_on_all_edges/). Set the number, select the edges, and double-click to finish the selection.
+To assign `n` nodes to a group of wider edges, use [Set number of nodes on all edges](../../commands/19_set_number_of_nodes_on_all_edges/). Set the number, select the edges, and double-click to finish the selection.
 
 You only need to select one edge. HexaMSH automatically applies the same number of nodes to the opposite edges, which appear green. The mesh updates immediately:
 
@@ -471,7 +471,7 @@ You only need to select one edge. HexaMSH automatically applies the same number 
 ![tuto_2_new_mesh](../images/tuto_2_new_mesh.png){width="700"}
 </figure>
 
-Once the node counts are correct, close the Gmsh window. HexaMSH writes the result to a `.msh` file.
+Once the node counts are correct, click **Write mesh** (shown once the CAD is meshed) or close the Gmsh window. HexaMSH writes the result to `output/<study_name>.msh`.
 
 
 

@@ -109,7 +109,7 @@ Use [Project a surface on a surface](../../commands/02_project_surface_on_surfac
 </figure>
 
 !!! tip "Why project a surface?"
-    Use [Project a surface on a surface](../../commands/02_project_surface_on_surface/) instead of [Add a volume between two surfaces](../../commands/06_add_a_volume_between_two_surfaces/), because some connecting surfaces already exist. The projection command removes duplicate geometry with `occ.removeAllDuplicates()`. The volume command does not; remove duplicates manually afterward with [Remove a surface](../../commands/16_remove_surface/) when necessary.
+    Use [Project a surface on a surface](../../commands/02_project_surface_on_surface/) instead of [Add a volume between two surfaces](../../commands/06_add_a_volume_between_two_surfaces/), because some connecting surfaces already exist. The projection command removes duplicate geometry with `occ.removeAllDuplicates()`. The volume command does not; remove duplicates manually afterward with [Remove a surface](../../commands/18_remove_surfaces/) when necessary.
 
 Propagate the partition at the back of the pocket:
 
@@ -236,13 +236,13 @@ The result is:
 </figure>
 
 
-Remove the surface created inside the hole with [Remove surfaces](../../commands/16_remove_surface/) (`R`), double-click to finish the selection:
+Remove the surface created inside the hole with [Remove surfaces](../../commands/18_remove_surfaces/) (`R`), double-click to finish the selection:
 
 <figure markdown="span">
 ![tuto_3_remove_surface](../images/tuto_3_remove_surface.png){width="700"}
 </figure>
 
-Remove the associated curve with [Remove Curves](../../commands/15_remove_curve/) (`T`), double-click to finish the selection.
+Remove the associated curve with [Remove Curves](../../commands/16_remove_curves/) (`T`), double-click to finish the selection.
 
 Project the points around the fillet:
 
@@ -284,7 +284,7 @@ Click **Mesh CAD** at the bottom of the left panel to generate a structured hexa
 
 By default, HexaMSH assigns five nodes to each edge.
 
-To assign `n` nodes to narrow edges, use [Set number of nodes on all edges](../../commands/18_set_number_of_nodes_on_all_edges/). Enter the number, select the edges, then double-click to finish the selection.
+To assign `n` nodes to narrow edges, use [Set number of nodes on all edges](../../commands/19_set_number_of_nodes_on_all_edges/). Enter the number, select the edges, then double-click to finish the selection.
 
 You only need to select one edge. HexaMSH automatically applies the same number of nodes to the opposite edges, which appear green. The mesh updates immediately:
 
@@ -292,7 +292,7 @@ You only need to select one edge. HexaMSH automatically applies the same number 
 ![tuto_3_new_mesh](../images/tuto_3_new_mesh.png){width="700"}
 </figure>
 
-Once the node counts are correct, close the Gmsh window. HexaMSH writes the result to a `.msh` file.
+Once the node counts are correct, click **Write mesh** (shown once the CAD is meshed) or close the Gmsh window. HexaMSH writes the result to `output/<study_name>.msh`.
 
 
 

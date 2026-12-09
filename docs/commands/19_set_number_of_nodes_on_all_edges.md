@@ -10,7 +10,7 @@ Use this command when you need a global and consistent edge discretization befor
 
 The command:
 
-- reads `Mesh/Set number of nodes on /All edges`,
+- reads `number of nodes`, under the `Mesh/Set number of nodes on all edges` button,
 - applies the same node count on all curves,
 - updates replay commands to keep one global rule,
 - remeshes the CAD.

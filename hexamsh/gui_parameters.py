@@ -1,6 +1,19 @@
 import json
 
+# Sorted right after their button, and shown with their label.
+RATIO_PARAMETER = "Geometry/Add/A point on a curve (ratio)"
+ONE_EDGE_NODES = "Mesh/Set number of nodes on one edge"
+ALL_EDGES_NODES = "Mesh/Set number of nodes on all edges"
+# The "Write" section, with the buttons shown under their label.
+WRITE_CAD = "Write/CAD"
+WRITE_MESH = "Write/Mesh"
+BUTTON_LABELS = {WRITE_CAD: "Write CAD (STEP)", WRITE_MESH: "Write mesh"}
+ONE_EDGE_NODES_PARAMETER = f"{ONE_EDGE_NODES} (nodes)"
+ALL_EDGES_NODES_PARAMETER = f"{ALL_EDGES_NODES} (nodes)"
+
 # Each button sets "ONELAB/Action" to its own name when clicked (Macro "Action").
+# No "Aspect": ONELAB then gives the button the whole row (an "Aspect" button only
+# gets half of it), drawn flat, so it is tinted with "Highlight" to look like one.
 BUTTONS = [
     "Geometry/Undo previous action",
     "Geometry/Heal/ CAD",
@@ -27,22 +40,39 @@ BUTTONS = [
     "View/Hide all meshable volumes",
     "View/Hide all non-meshable volumes",
     "View/Hide volumes by selecting a surface",
+    ONE_EDGE_NODES,
+    ALL_EDGES_NODES,
 ]
 
+IDLE_COLOR = "LightSkyBlue"
+ACTIVE_COLOR = "DarkGreen"
+
+
+def button_parameter(name, color=IDLE_COLOR, visible=True):
+    """Return the ONELAB definition of the button `name`, tinted with `color`."""
+    parameter = {
+        "type": "string",
+        "name": name,
+        "values": [name],
+        "visible": visible,
+        "attributes": {"Macro": "Action", "Highlight": color},
+    }
+    if name in BUTTON_LABELS:
+        parameter["label"] = BUTTON_LABELS[name]
+    return parameter
+
+
 GUI_PARAMETERS = json.dumps(
-    [
-        {
-            "type": "string",
-            "name": name,
-            "values": [name],
-            "attributes": {"Macro": "Action", "Aspect": "Button"},
-        }
-        for name in BUTTONS
-    ]
+    [button_parameter(name) for name in BUTTONS]
+    + [button_parameter(WRITE_CAD)]
+    # shown once the CAD is meshed
+    + [button_parameter(WRITE_MESH, visible=False)]
     + [
         {
             "type": "number",
-            "name": "Geometry/Add/A point on a curve (ratio)",
+            "name": RATIO_PARAMETER,
+            "label": "point ratio",
+            "help": "Position of the new point on the curve, from 0 to 1",
             "values": [0.5],
             "min": 0,
             "max": 1,
@@ -50,7 +80,9 @@ GUI_PARAMETERS = json.dumps(
         },
         {
             "type": "number",
-            "name": "Mesh/Set number of nodes on /One edge",
+            "name": ONE_EDGE_NODES_PARAMETER,
+            "label": "number of nodes",
+            "help": "Number of nodes set on the selected edges",
             "values": [5],
             "min": 1,
             "max": 100,
@@ -58,7 +90,9 @@ GUI_PARAMETERS = json.dumps(
         },
         {
             "type": "number",
-            "name": "Mesh/Set number of nodes on /All edges",
+            "name": ALL_EDGES_NODES_PARAMETER,
+            "label": "number of nodes",
+            "help": "Number of nodes set on all the edges",
             "values": [5],
             "min": 1,
             "max": 100,

@@ -73,8 +73,13 @@ By default, all the edges are meshed by the transfinite method with 5 nodes.
 
 You can then modify the mesh, through the GUI, with:
 
-- [Set number of nodes on one edge](commands/19_set_number_of_nodes_on_edges/)
-- [Set number of nodes on all edges](commands/20_set_number_of_nodes_on_all_edges/)
+- [Set number of nodes on one edge](commands/20_set_number_of_nodes_on_edges/)
+- [Set number of nodes on all edges](commands/19_set_number_of_nodes_on_all_edges/)
+
+The **Write** section groups the output buttons:
+
+- [Write CAD (STEP)](commands/21_write_cad/) writes the current CAD to `output/<study_name>.step`. The `output` subfolder keeps the file out of the working directory, so the next run still finds a single CAD file there.
+- [Write mesh](commands/22_write_mesh/), shown once the CAD is meshed, writes the mesh to `output/<study_name>.msh`; closing the Gmsh window writes it there too.
 
 
 ## Command-line usage

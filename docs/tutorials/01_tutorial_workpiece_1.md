@@ -206,13 +206,13 @@ HexaMSH generates a transfinite mesh on the partitioned geometry:
 ![tuto_1_meshed](../images/tuto_1_meshed.png){width="400"}
 </figure>
 
-By default, five nodes are assigned to every edge. To use six nodes on selected edges, use [Set number of nodes on edges](../../commands/17_set_number_of_nodes_on_edges/):
+By default, five nodes are assigned to every edge. To use six nodes on selected edges, use [Set number of nodes on edges](../../commands/20_set_number_of_nodes_on_edges/):
 
 <figure markdown="span">
 ![tuto_1_set_6_nodes](../images/tuto_1_set_6_nodes.png){width="400"}
 </figure>
 
-To assign three nodes to a group of narrow edges, use [Set number of nodes on all edges](../../commands/18_set_number_of_nodes_on_all_edges/). Set the number to `3`, select the edges, and double-click to finish the selection. Right-click to remove an entity from the selections.
+To assign three nodes to a group of narrow edges, use [Set number of nodes on all edges](../../commands/19_set_number_of_nodes_on_all_edges/). Set the number to `3`, select the edges, and double-click to finish the selection. Right-click to remove an entity from the selections.
 
 
 <figure markdown="span">
@@ -225,7 +225,7 @@ You only need to select one edge. HexaMSH automatically applies the same number 
 ![tuto_1_new_mesh](../images/tuto_1_new_mesh.png){width="400"}
 </figure>
 
-Once the node counts are correct, close the Gmsh window. HexaMSH writes the result to a `.msh` file.
+Once the node counts are correct, click **Write mesh** (shown once the CAD is meshed) or close the Gmsh window. HexaMSH writes the result to `output/<study_name>.msh`.
 
 
 

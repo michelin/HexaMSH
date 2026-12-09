@@ -2,6 +2,7 @@
 
 # pylint: disable=too-many-lines
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
@@ -32,12 +33,6 @@ gfltk = gmsh.fltk  # pylint: disable=invalid-name
 
 GUI_PARAMETERS = gui_parameters.GUI_PARAMETERS  # pylint: disable=invalid-name
 _view_state = {"mode": 2}  # pylint: disable=invalid-name
-_mesh_settings = {  # pylint: disable=invalid-name
-    "global_default_value": 5,
-    "local_default_value": 5,
-    "global_previous_value": 5,
-    "local_previous_value": 5,
-}
 
 
 @dataclass
@@ -220,8 +215,11 @@ def splitSurfaceByCurveCommand():
 
 def addPointOnCurveCommand():
     """Interactive command to add points at the midpoint of selected curves."""
-    print("Info    : Select curves to add points on (press 'q' to finish)")
-    ratio = gonelab.getNumber("Geometry/Add/A point on a curve (ratio)")[0]
+    print(
+        "Info    : Select curves to add points on "
+        "(press 'e' to finish, 'esc' to cancel)"
+    )
+    ratio = gonelab.getNumber(gui_parameters.RATIO_PARAMETER)[0]
     selected_curves = getCurveLoop()
 
     if not selected_curves:
@@ -249,7 +247,7 @@ def addPointOnCurveCommand():
 
     _update_preview_points(ratio)
     print(
-        "Info    : Adjust ratio in ONELAB, press 'enter' to validate or 'q' to cancel"
+        "Info    : Adjust ratio in ONELAB, press 'enter' to validate or 'esc' to cancel"
     )
 
     # Enter also commits a value typed in the ONELAB field: it must not validate
@@ -258,13 +256,13 @@ def addPointOnCurveCommand():
     enter_released = False
     while True:
         gmsh.fltk.wait(0.1)
-        new_ratio = gonelab.getNumber("Geometry/Add/A point on a curve (ratio)")[0]
+        new_ratio = gonelab.getNumber(gui_parameters.RATIO_PARAMETER)[0]
         if new_ratio != ratio:
             ratio = new_ratio
             last_change = monotonic()
             _update_preview_points(ratio)
 
-        if keyboard.is_pressed("q"):
+        if keyboard.is_pressed("esc") or shortcuts.is_action_pending():
             _clear_preview_points()
             print("Info    : Action cancelled.")
             return False
@@ -405,23 +403,95 @@ def applyViewMode(mode):
     gmsh.graphics.draw()
 
 
+_DOUBLE_CLICK_DELAY = 0.5
+_last_click = {"button": None, "time": 0.0}
+
+
+def _resolve_button(button):
+    """Return the action to run for a request, or None if there is nothing to run.
+
+    A double click on a button starts the loop mode, where the action is
+    proposed again as soon as it is done; clicking the looped button again stops it.
+    """
+    clicked_at, via_hotkey = shortcuts.take_pending_request()
+    previous_button, previous_time = _last_click["button"], _last_click["time"]
+    _last_click.update(button=button, time=clicked_at)
+
+    looped = shortcuts.get_repeat_action()
+    if looped is not None:
+        shortcuts.stop_repeat()
+        if button == looped:
+            _last_click["button"] = None
+            print(f"Info    : Loop on '{button}' stopped")
+            return None
+
+    if (
+        not via_hotkey
+        and button == previous_button
+        and clicked_at - previous_time <= _DOUBLE_CLICK_DELAY
+    ):
+        shortcuts.start_repeat(button)
+        print(
+            f"Info    : Loop on '{button}', click it again or press 'esc' to stop"
+        )
+    return button
+
+
+_active_button = None
+
+
+def _set_active_button(button):
+    """Tint the button of the running action in green; None clears it."""
+    global _active_button
+    if button == _active_button:
+        return
+    previous, _active_button = _active_button, button
+    updated = []
+    if previous is not None:
+        updated.append(gui_parameters.button_parameter(previous))
+    if button is not None:
+        updated.append(
+            gui_parameters.button_parameter(button, gui_parameters.ACTIVE_COLOR)
+        )
+    gonelab.set(json.dumps(updated))
+    gfltk.update()
+
+
 def checkForEvent(study_name, debug):
     """Handle ONELAB actions from GUI and trigger geometry/mesh updates."""
+    shortcuts.clear_interrupt()
     action = gonelab.getString("ONELAB/Action")
+    handled = False
     if action and (
-        action[0] == "check" or action[0].startswith(("Geometry/", "View/"))
+        action[0] == "check" or action[0].startswith(shortcuts.ACTION_PREFIXES)
     ):
+        handled = True
         gonelab.setString("ONELAB/Action", [""])
+        button = action[0]
+        if button != "check":
+            button = _resolve_button(button)
+            if button is not None:
+                _set_active_button(button)
+        if button is not None:
+            executeAction(study_name, debug, button)
+            hideGhostPoints()
+            gmsh.graphics.draw()
 
-        executeAction(study_name, debug, action[0])
+    looped = shortcuts.get_repeat_action()
+    if looped is not None and not handled and action != ["Write mesh"]:
+        _set_active_button(looped)
+        executeAction(study_name, debug, looped)
         hideGhostPoints()
         gmsh.graphics.draw()
+    if looped is None:
+        _set_active_button(None)
 
     if action == ["Write mesh"]:
         if checkMeshable():
             print("Info    : Meshing CAD...")
             gonelab.setString("ONELAB/Action", [""])
             meshCADCommand(first_mesh=True)
+            showWriteMeshButton()
             executeAction(study_name, debug)
             gmsh.graphics.draw()
         else:
@@ -460,10 +530,6 @@ def cleanSelections():
 def executeAction(study_name, _debug, button=None):
     """Execute the geometry/view action named by a ONELAB button and apply mesh settings."""
 
-    def _get_number_value(param):
-        values = gonelab.getNumber(param)
-        return values[0] if len(values) else 0
-
     geometry_action = {
         "Geometry/Add/A surface by curve loop": addSurfaceByCurveCommand,
         "Geometry/Add/A surface by point loop": addSurfaceByPointCommand,
@@ -501,30 +567,15 @@ def executeAction(study_name, _debug, button=None):
         view_action[button]()
 
     mesh_action = {
-        "Mesh/Set number of nodes on /All edges": setNumberOfNodesOnAllEdgesCommand,
-        "Mesh/Set number of nodes on /One edge": setNumberOfNodesOnEdgeCommand,
+        gui_parameters.ALL_EDGES_NODES: setNumberOfNodesOnAllEdgesCommand,
+        gui_parameters.ONE_EDGE_NODES: setNumberOfNodesOnEdgeCommand,
     }
-    for param, action in mesh_action.items():
-        if param == "Mesh/Set number of nodes on /All edges":
-            _mesh_settings["global_default_value"] = _get_number_value(param)
-        elif param == "Mesh/Set number of nodes on /One edge":
-            _mesh_settings["local_default_value"] = _get_number_value(param)
-        if (
-            _mesh_settings["local_default_value"]
-            != _mesh_settings["local_previous_value"]
-        ):
-            _mesh_settings["local_previous_value"] = _mesh_settings[
-                "local_default_value"
-            ]
-            setNumberOfNodesOnEdgeCommand(_mesh_settings["local_default_value"])
-        elif (
-            _mesh_settings["global_default_value"]
-            != _mesh_settings["global_previous_value"]
-        ):
-            _mesh_settings["global_previous_value"] = _mesh_settings[
-                "global_default_value"
-            ]
-            setNumberOfNodesOnAllEdgesCommand(_mesh_settings["global_default_value"])
+    if button in mesh_action:
+        mesh_action[button]()
+    if button == gui_parameters.WRITE_MESH:
+        writeMeshCommand(study_name)
+    if button == gui_parameters.WRITE_CAD:
+        writeCADCommand()
     cleanSelections()
     if not view_action_executed:
         checkMeshable()
@@ -591,7 +642,7 @@ def getSurface():
 
 
 def finalizeGmsh(study_name):
-    """Write final mesh to `<study_name>.msh`."""
+    """Write final mesh to `output/<study_name>.msh`."""
 
     line1 = "hexamshcore.meshCAD(first_mesh=False)\n"
     line2 = f"hexamshcore.writeMesh()\n"
@@ -610,7 +661,32 @@ def finalizeGmsh(study_name):
                 "content": (f"{line1}" f"{line2}\n"),
             }
         )
-    hc.writeMesh()
+    hc.writeMesh(in_output_folder=True)
+
+def writeMeshCommand(study_name):
+    """Write the current mesh to `<study_name>.msh`, as closing the GUI does."""
+    if not checkMeshable():
+        print(
+            "Info    : All volumes must contain 6 faces to be meshable, \n"
+            "          please modify the geometry and try again"
+        )
+        return False
+    finalizeGmsh(study_name)
+    return True
+
+
+def writeCADCommand():
+    """Write the current CAD to a STEP file."""
+    hc.writeCAD()
+    return True
+
+
+def showWriteMeshButton():
+    """Show the button that writes the mesh, once the CAD is meshed."""
+    gonelab.set(
+        json.dumps([gui_parameters.button_parameter(gui_parameters.WRITE_MESH)])
+    )
+    gfltk.update()
 
 
 def getPreviousCADCommand(study_name):
@@ -1096,7 +1172,7 @@ def setNumberOfNodesOnEdgeCommand(nb_nodes=None):
         return False
 
     if nb_nodes is None:
-        input_val = gonelab.getNumber("Mesh/Set number of nodes on /One edge")[0]
+        input_val = gonelab.getNumber(gui_parameters.ONE_EDGE_NODES_PARAMETER)[0]
     else:
         input_val = nb_nodes
 
@@ -1132,7 +1208,7 @@ def setNumberOfNodesOnAllEdgesCommand(nb_nodes=None):
     """Interactive command wrapper for `setNumberOfNodesOnAllEdges`."""
     print("Info    : Select an edge to set the number of nodes on")
     if nb_nodes is None:
-        nb_nodes = gonelab.getNumber("Mesh/Set number of nodes on /All edges")[0]
+        nb_nodes = gonelab.getNumber(gui_parameters.ALL_EDGES_NODES_PARAMETER)[0]
     hc.setNumberOfNodesOnAllEdges(nb_nodes)
 
     replay_path = hc._script_path(  # pylint: disable=protected-access

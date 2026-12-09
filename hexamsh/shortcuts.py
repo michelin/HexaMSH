@@ -4,7 +4,8 @@ import subprocess
 import sys
 from contextlib import contextmanager
 from ctypes import wintypes
-from threading import Event
+from threading import Event, Thread
+from time import monotonic
 
 import gmsh
 
@@ -22,6 +23,14 @@ if not gmsh.isInitialized():
 gonelab = gmsh.onelab
 goption = gmsh.option
 _selection_in_progress = Event()
+_interrupt_requested = Event()
+_repeat_action = None
+_pending_seen = None
+_via_hotkey = False
+ACTION_PREFIXES = ("Geometry/", "View/", "Mesh/", "Write/")
+# Keys Gmsh reads during a selection: 'e' ends it, 'q' aborts it (hexamsh aborts
+# with 'esc', which is turned into 'q' for Gmsh).
+_SELECTION_KEYS = {"e", "q"}
 
 if os.name == "nt":
     _user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -73,31 +82,111 @@ def is_selection_in_progress():
     return _selection_in_progress.is_set()
 
 
+def is_action_pending():
+    """Return whether another action was requested (button or shortcut)."""
+    global _pending_seen
+    if _interrupt_requested.is_set():
+        return True
+    try:
+        action = gonelab.getString("ONELAB/Action")
+    except Exception:  # pylint: disable=broad-exception-caught
+        return False
+    pending = bool(action) and action[0].startswith(ACTION_PREFIXES)
+    if pending and _pending_seen is None:
+        _pending_seen = monotonic()
+    return pending
+
+
+def take_pending_request():
+    """Return (click time, requested by shortcut) of the pending action and reset."""
+    global _pending_seen, _via_hotkey
+    request = (_pending_seen if _pending_seen is not None else monotonic(), _via_hotkey)
+    _pending_seen = None
+    _via_hotkey = False
+    return request
+
+
+def get_repeat_action():
+    """Return the action repeated in loop mode, if any."""
+    return _repeat_action
+
+
+def start_repeat(action):
+    """Keep proposing `action` once it is done."""
+    global _repeat_action
+    _repeat_action = action
+
+
+def stop_repeat():
+    """Leave the loop mode."""
+    global _repeat_action
+    _repeat_action = None
+
+
+def clear_interrupt():
+    """Forget shortcut requests made before the current action started."""
+    _interrupt_requested.clear()
+
+
+def _cancel_selection_on_action(stop):
+    """Abort the running selection as soon as another action or 'esc' is requested.
+
+    Gmsh only aborts a selection on 'q', which is sent on its behalf.
+    """
+    while not stop.wait(0.05):
+        if is_action_pending():
+            if keyboard is not None and not stop.is_set():
+                keyboard.send("q")
+            return
+
+
 @contextmanager
 def selecting_entities():
-    """Mark the duration of an interactive Gmsh entity selection."""
+    """Mark the duration of an interactive Gmsh entity selection.
+
+    Clicking another ONELAB action button or pressing an action shortcut
+    meanwhile cancels the selection, so that the main loop can run the new action.
+    """
+    stop = Event()
     _selection_in_progress.set()
+    Thread(target=_cancel_selection_on_action, args=(stop,), daemon=True).start()
     try:
         yield
     finally:
+        stop.set()
         _selection_in_progress.clear()
 
 
 def _trigger_action(action):
     """Request a ONELAB button action, as if its button had been clicked."""
+    global _via_hotkey
+    _via_hotkey = True
     gonelab.setString("ONELAB/Action", [action])
 
 
-def _add_hotkey(hotkey, callback):
-    """Register a hotkey that only runs while the Gmsh window is focused."""
+def _add_hotkey(hotkey, callback, interrupts=True, in_selection=None):
+    """Register a hotkey that only runs while the Gmsh window is focused.
+
+    An action hotkey (`interrupts`) also cancels the running selection. During a
+    selection (`in_selection`), only action hotkeys that do not collide with a
+    selection key run, unless told otherwise.
+    """
     global keyboard
 
     if keyboard is None:
         return None
 
+    if in_selection is None:
+        in_selection = interrupts and hotkey not in _SELECTION_KEYS
+
     def callback_if_focused():
-        if is_gmsh_focused() and not is_selection_in_progress():
-            callback()
+        if not is_gmsh_focused():
+            return
+        if is_selection_in_progress() and not in_selection:
+            return
+        callback()
+        if interrupts:
+            _interrupt_requested.set()
 
     try:
         return keyboard.add_hotkey(hotkey, callback_if_focused)
@@ -204,11 +293,17 @@ _add_hotkey(
 )
 _add_hotkey(
     "n",
-    lambda: (
-        gonelab.setNumber("Mesh/Set number of nodes on /One edge", [1]),
-        gonelab.setString("ONELAB/Action", ["check"]),
-    ),
+    lambda: _trigger_action("Mesh/Set number of nodes on one edge"),
 )
 
 
-_add_hotkey("alt+t", toggleSurfaceTypeCommand)
+_add_hotkey("alt+t", toggleSurfaceTypeCommand, interrupts=False)
+
+
+def _stop_loop_and_cancel():
+    """Leave the loop mode and cancel the running selection, if any."""
+    stop_repeat()
+    _interrupt_requested.set()
+
+
+_add_hotkey("esc", _stop_loop_and_cancel, interrupts=False, in_selection=True)

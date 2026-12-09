@@ -18,6 +18,8 @@ gmesh = gmodel.mesh
 goption = gmsh.option
 gocc = gmodel.occ
 
+OUTPUT_FOLDER = "output"
+
 goption.setNumber("General.NumThreads", 0)
 goption.setNumber("General.Verbosity", 0)
 
@@ -1865,14 +1867,36 @@ def splitWedgeVolume(s1, s2):
     return False
 
 
-def writeMesh():
-    """Write the current mesh to a MSH file."""
+def outputFolder():
+    """Return the folder of the files written from the GUI, creating it.
+
+    It is a subfolder of the working directory, which keeps a written CAD file out
+    of it: a second CAD file there would make `findCADFile` fail at the next run.
+    """
+    folder = Path(findCADFile()).parent / OUTPUT_FOLDER
+    folder.mkdir(exist_ok=True)
+    return folder
+
+
+def writeMesh(in_output_folder=False):
+    """Write the current mesh to a MSH file, next to the CAD file by default."""
     startwm = time.time()
-    name = findCADFile()
-    name = Path(name).with_suffix(".msh")
+    name = Path(findCADFile()).with_suffix(".msh")
+    if in_output_folder:
+        name = outputFolder() / name.name
     gmsh.write(str(name))
     endwm = time.time()
-    print(f"Info    : Wrote mesh in {endwm - startwm:.2f} seconds")
+    print(f"Info    : Wrote mesh to {name} in {endwm - startwm:.2f} seconds")
+
+
+def writeCAD():
+    """Write the current CAD to a STEP file, in the output folder."""
+    startwc = time.time()
+    path = outputFolder() / Path(findCADFile()).with_suffix(".step").name
+    occsync()
+    gmsh.write(str(path))
+    print(f"Info    : Wrote CAD to {path} in {time.time() - startwc:.2f} seconds")
+    return path
 
 
 def _aabb_distance(bb1, bb2):
