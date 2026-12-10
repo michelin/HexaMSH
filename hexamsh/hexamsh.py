@@ -700,11 +700,11 @@ def healCADCommand():
     hc.healCAD()
     line1 = "hexamshcore.healCAD()\n"
     hc.appendToScript(
-            {
-                "name": "healCAD",
-                "content": (f"{line1}\n"),
-            }
-        )
+        {
+            "name": "healCAD",
+            "content": (f"{line1}\n"),
+        }
+    )
     gfltk.update()
     return True
 
