@@ -42,6 +42,8 @@ HexaMSH aims at partitioning a geometry into sub-volumes. The geometry editing f
 - [Remove curves](commands/16_remove_curves/)
 - [Remove orphan curves](commands/17_remove_orphan_curves/)
 - [Remove surfaces](commands/18_remove_surfaces/)
+- [Heal CAD](commands/23_heal_cad/)
+- [Heal surfaces](commands/24_heal_surfaces/)
 
 At startup, the initial CAD is composed of one volume bounded by multiple surfaces:
 

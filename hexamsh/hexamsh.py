@@ -698,6 +698,13 @@ def getPreviousCADCommand(study_name):
 def healCADCommand():
     """Heal the CAD model by replaying script minus final block."""
     hc.healCAD()
+    line1 = "hexamshcore.healCAD()\n"
+    hc.appendToScript(
+            {
+                "name": "healCAD",
+                "content": (f"{line1}\n"),
+            }
+        )
     gfltk.update()
     return True
 
