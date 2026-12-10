@@ -37,6 +37,9 @@ the [Code of Conduct](https://github.com/michelin/HexaMSH/blob/main/CODE_OF_COND
 
 ## Release Notes
 
+### 1.1.2
+Add Heal CAD (`H`) and Heal surfaces (`Shift+H`) geometry commands, with documentation.
+
 ### 1.1.1
 Force version.py
 
