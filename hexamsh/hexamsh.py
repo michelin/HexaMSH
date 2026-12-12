@@ -981,6 +981,10 @@ def meshCADCommand(first_mesh):
                     "content": f"{line}\n",
                 }
             )
+        # Hide surface representation after meshing to focus on the volume mesh
+        goption.setNumber("Geometry.Surfaces", 0)
+        goption.setNumber("Mesh.Surfaces", 0)
+        goption.setNumber("Geometry.Surfaces", 0)
     else:
         print(
             "Info    : All volumes must contain 6 faces to be meshable, \n"
