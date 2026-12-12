@@ -542,9 +542,9 @@ def executeAction(study_name, _debug, button=None):
         "Geometry/Remove/Curves": removeCurveCommand,
         "Geometry/Remove/Surfaces": removeSurfaceCommand,
         "Geometry/Split/A surface by a curve": splitSurfaceByCurveCommand,
-        "Geometry/Split/A volume by an infinite plane (3 points)": splitBy3PointsCommand,
-        "Geometry/Split/A volume by a finite plane (4 points)": splitBy4PointsCommand,
-        "Geometry/Split/A volume by a point loop": splitByPointLoopCommand,
+        "Geometry/Split/By an infinite plane (3 points)": splitBy3PointsCommand,
+        "Geometry/Split/By a finite plane (4 points)": splitBy4PointsCommand,
+        "Geometry/Split/By a point loop": splitByPointLoopCommand,
         "Geometry/Split/A triangle surface": splitTriangleSurfaceCommand,
         "Geometry/Split/A wedge volume": splitWedgeVolumeCommand,
         "Geometry/ Undo previous action": lambda: getPreviousCADCommand(study_name),
@@ -559,6 +559,7 @@ def executeAction(study_name, _debug, button=None):
         "View/Hide all meshable volumes": hideMeshableVolumesCommand,
         "View/Hide all non-meshable volumes": hideNonMeshableVolumesCommand,
         "View/Hide volumes by selecting a surface": hideNonMeshableVolumesBySelectionCommand,
+        gui_parameters.TOGGLE_SURFACE_VIEW: shortcuts.toggleSurfaceTypeCommand,
     }
     view_action_executed = button in view_action
     if view_action_executed:

@@ -61,7 +61,7 @@ The operation creates two new points and splits the curves:
     Right-click a selected entity to remove it from the selection. Double-click with the left mouse button to finish selecting.
 
 
-Next, use [Split a volume by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`).
+Next, use [Split by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`).
 
 Select the points that define a loop. The direction does not matter, but the points must form a closed loop. Double-click to finish the selection. Right-click to remove an entity from the selections.
 

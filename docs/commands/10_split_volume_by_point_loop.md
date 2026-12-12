@@ -1,5 +1,5 @@
 ---
-title: Split a volume by a point loop
+title: Split by a point loop
 ---
 
 Splits target volumes using a closed point loop as the cutting profile.

@@ -33,7 +33,7 @@ HexaMSH aims at partitioning a geometry into sub-volumes. The geometry editing f
 - [Split all volumes by a plane (3 points)](commands/07_split_all_volumes_by_plane_3_points/)
 - [Split all volumes by a finite surface (4 points)](commands/08_split_all_volumes_by_surface_4_points/)
 - [Split a surface by a curve](commands/09_split_surface_by_curve/)
-- [Split a volume by a point loop](commands/10_split_volume_by_point_loop/)
+- [Split by a point loop](commands/10_split_volume_by_point_loop/)
 - [Split a triangle surface](commands/11_split_a_triangle_surface/)
 - [Split a wedge volume](commands/12_split_a_wedge_volume/)
 - [Merge 2 curves](commands/13_merge_two_curves/)
@@ -44,6 +44,9 @@ HexaMSH aims at partitioning a geometry into sub-volumes. The geometry editing f
 - [Remove surfaces](commands/18_remove_surfaces/)
 - [Heal CAD](commands/23_heal_cad/)
 - [Heal surfaces](commands/24_heal_surfaces/)
+
+The **View** section also provides **Switch surface representation (`Alt+T`)** to
+switch between the solid and wireframe surface representations.
 
 At startup, the initial CAD is composed of one volume bounded by multiple surfaces:
 

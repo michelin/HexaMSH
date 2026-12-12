@@ -38,7 +38,7 @@ There are several ways to obtain this partitioning. This tutorial presents one p
 
 ### Create the first blocks
 
-Use [Split a volume by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`).
+Use [Split byloop](../../commands/10_split_volume_by_point_loop/) (`L`).
 
 Select the points that define the loop, then double-click to finish the selection:
 
@@ -85,7 +85,7 @@ This creates another volume between the selected surfaces:
 ![tuto_2_add_volume_2_done](../images/tuto_2_add_volume_2_done.png){width="700"}
 </figure>
 
-Separate the CAD with `Split a volume by a point loop`, selecting the four points shown below:
+Separate the CAD with `Split by a point loop`, selecting the four points shown below:
 
 
 <figure markdown="span">
@@ -314,7 +314,7 @@ Split the CAD around the hole:
 Use the following commands in sequence to create this partition:
 
 1. [Project a point on a curve](../../commands/01_project_point_on_curve/).
-2. [Split a volume by a point loop](../../commands/10_split_volume_by_point_loop/).
+2. [Split by a point loop](../../commands/10_split_volume_by_point_loop/).
 3. [Add a volume between two surfaces](../../commands/06_add_a_volume_between_two_surfaces/).
 
 <figure markdown="span">
@@ -359,7 +359,7 @@ Use [Project surface onto surface](../../commands/02_project_surface_on_surface/
 </figure>
 
 
-Split the CAD by projecting points onto curves and then using [Split a volume by a point loop](../../commands/10_split_volume_by_point_loop/):
+Split the CAD by projecting points onto curves and then using [Split by a point loop](../../commands/10_split_volume_by_point_loop/):
 
 <figure markdown="span">
 ![tuto_2_split_propostion_2](../images/tuto_2_split_propostion_2.png){width="700"}
@@ -438,7 +438,8 @@ Remove the orange surface created by the infinite-plane split with [Remove surfa
 </figure>
 
 !!! tip "Change the surface view"
-    Press `Alt + T` to switch to the `solid` surface view:
+    Click **Switch surface representation (`Alt+T`)** in the ONELAB View section or
+    press `Alt + T` to switch to the `solid` surface view:
     <figure markdown="span">
     ![tuto_2_solid_surface](../images/tuto_2_solid_surface.png){width="700"}
     </figure>

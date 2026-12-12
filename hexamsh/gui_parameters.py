@@ -4,10 +4,15 @@ import json
 RATIO_PARAMETER = "Geometry/Add/A point on a curve (ratio)"
 ONE_EDGE_NODES = "Mesh/Set number of nodes on one edge"
 ALL_EDGES_NODES = "Mesh/Set number of nodes on all edges"
+TOGGLE_SURFACE_VIEW = "View/Toggle surface view"
 # The "Write" section, with the buttons shown under their label.
 WRITE_CAD = "Write/CAD"
 WRITE_MESH = "Write/Mesh"
-BUTTON_LABELS = {WRITE_CAD: "Write CAD (STEP)", WRITE_MESH: "Write mesh"}
+BUTTON_LABELS = {
+    WRITE_CAD: "Write CAD (STEP)",
+    WRITE_MESH: "Write mesh",
+    TOGGLE_SURFACE_VIEW: "Switch surface representation",
+}
 ONE_EDGE_NODES_PARAMETER = f"{ONE_EDGE_NODES} (nodes)"
 ALL_EDGES_NODES_PARAMETER = f"{ALL_EDGES_NODES} (nodes)"
 
@@ -25,9 +30,9 @@ BUTTONS = [
     "Geometry/Add/A volume between two surfaces",
     "Geometry/Project/A point on a curve",
     "Geometry/Project/A surface on a surface",
-    "Geometry/Split/A volume by an infinite plane (3 points)",
-    "Geometry/Split/A volume by a finite plane (4 points)",
-    "Geometry/Split/A volume by a point loop",
+    "Geometry/Split/By an infinite plane (3 points)",
+    "Geometry/Split/By a finite plane (4 points)",
+    "Geometry/Split/By a point loop",
     "Geometry/Split/A triangle surface",
     "Geometry/Split/A wedge volume",
     "Geometry/Remove/Surfaces",
@@ -40,6 +45,7 @@ BUTTONS = [
     "View/Hide all meshable volumes",
     "View/Hide all non-meshable volumes",
     "View/Hide volumes by selecting a surface",
+    TOGGLE_SURFACE_VIEW,
     ONE_EDGE_NODES,
     ALL_EDGES_NODES,
 ]

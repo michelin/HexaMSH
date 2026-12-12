@@ -67,7 +67,7 @@ Resulting in:
 
 Propagate the partitioning created by the wedge split:
 
-- First use [Project a point on a curve](../../commands/01_project_point_on_curve/) (`P`) and then [Split a volume by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`):
+- First use [Project a point on a curve](../../commands/01_project_point_on_curve/) (`P`) and then [Split by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`):
 
 <figure markdown="span">
 ![tuto_3_propagate_wedge](../images/tuto_3_propagate_wedge.png){width="700"}
@@ -154,7 +154,7 @@ Propagate the new partition downward:
 </figure>
 
 
-Link the fillet and pocket partitions with [Split a volume by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`):
+Link the fillet and pocket partitions with [Split by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`):
 
 <figure markdown="span">
 ![tuto_3_link_pocket_fillet](../images/tuto_3_link_pocket_fillet.png){width="700"}
@@ -187,7 +187,7 @@ Create the following partition around the hole:
 ![tuto_3_hole_split_proposition](../images/tuto_3_hole_split_proposition.png){width="700"}
 </figure>
 
-Use [Project a point on a curve](../../commands/01_project_point_on_curve/) (`P`) and [Split a volume by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`) to create this partition:
+Use [Project a point on a curve](../../commands/01_project_point_on_curve/) (`P`) and [Split by a point loop](../../commands/10_split_volume_by_point_loop/) (`L`) to create this partition:
 
 <figure markdown="span">
 ![tuto_3_hole_split_done](../images/tuto_3_hole_split_done.png){width="700"}
