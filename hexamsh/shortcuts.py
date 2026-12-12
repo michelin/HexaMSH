@@ -229,7 +229,7 @@ _add_hotkey(
 )
 _add_hotkey(
     "l",
-    lambda: _trigger_action("Geometry/Split/A volume by a point loop"),
+    lambda: _trigger_action("Geometry/Split/By a point loop"),
 )
 _add_hotkey(
     "u",
@@ -241,11 +241,11 @@ _add_hotkey(
 )
 _add_hotkey(
     "m",
-    lambda: _trigger_action("Geometry/Split/A volume by an infinite plane (3 points)"),
+    lambda: _trigger_action("Geometry/Split/By an infinite plane (3 points)"),
 )
 _add_hotkey(
     "k",
-    lambda: _trigger_action("Geometry/Split/A volume by a finite plane (4 points)"),
+    lambda: _trigger_action("Geometry/Split/By a finite plane (4 points)"),
 )
 _add_hotkey(
     "r",
