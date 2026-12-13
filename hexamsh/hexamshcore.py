@@ -175,13 +175,27 @@ def addVolumeBetweenTwoSurfaces(s1, s2):
 
 
 def appendToScript(op, filename="replay.py"):
-    """Append an operation block to replay script, preserving finalizer."""
+    """Append an operation before the final mesh and replay finalizer."""
     filepath = _script_path(filename=filename)
 
     with open(filepath, "r", encoding="utf-8") as f:
         lines = f.readlines()
 
-    # Temporarily remove last finalize to append before it.
+    final_mesh_index = next(
+        (
+            index
+            for index, line in enumerate(lines)
+            if line.strip() == "# --- finally mesh ---"
+        ),
+        None,
+    )
+    final_block = []
+    if final_mesh_index is not None:
+        final_block = lines[final_mesh_index:]
+        lines = lines[:final_mesh_index]
+        if final_block and "gmsh.finalize()" in final_block[-1]:
+            final_block = final_block[:-1]
+
     if lines and "gmsh.finalize()" in lines[-1]:
         lines = lines[:-1]
 
@@ -192,6 +206,7 @@ def appendToScript(op, filename="replay.py"):
     with open(filepath, "w", encoding="utf-8") as f:
         f.writelines(lines)
         f.writelines(block)
+        f.writelines(final_block)
         f.write("gmsh.finalize()\n")
 
 

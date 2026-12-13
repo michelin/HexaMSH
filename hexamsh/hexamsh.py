@@ -1377,18 +1377,6 @@ def setNumberOfNodesOnEdgeCommand(nb_nodes=None):
         hc.setNumberOfNodesOnEdge(c, int(input_val))
         content += f"hexamshcore.setNumberOfNodesOnEdge({c}, {int(input_val)})\n"
 
-    replay_path = hc._script_path(  # pylint: disable=protected-access
-        STUDY_CONTEXT["path"], "replay.py"
-    )
-    with open(replay_path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
-    line = "hexamshcore.meshCAD(first_mesh=False)\n"
-
-    if line in lines:
-        hc.removeLastOperationFromScript(
-            STUDY_CONTEXT["path"]
-        )  # Remove last operation if it is meshCAD.
-
     hc.appendToScript(
         {
             "name": "setNumberOfNodesOnEdge",
@@ -1412,13 +1400,6 @@ def setNumberOfNodesOnAllEdgesCommand(nb_nodes=None):
     )
     with open(replay_path, "r", encoding="utf-8") as f:
         lines = f.readlines()
-    line = "hexamshcore.meshCAD(first_mesh=False)\n"
-
-    if line in lines:
-        hc.removeLastOperationFromScript(
-            STUDY_CONTEXT["path"]
-        )  # Remove last operation if it is meshCAD.
-
     edge_line = "hexamshcore.setNumberOfNodesOnEdge("
     if any(edge_line in l for l in lines):
         lines = [l for l in lines if edge_line not in l]
