@@ -195,6 +195,34 @@ def appendToScript(op, filename="replay.py"):
         f.write("gmsh.finalize()\n")
 
 
+def removeMeshOperationsFromScript(study_name, filename="replay.py"):
+    """Remove mesh initialization, refinement and generation replay blocks."""
+    filepath = _script_path(study_name, filename)
+    mesh_operations = {
+        "meshCAD",
+        "setNumberOfNodesOnEdge",
+        "setNumberOfNodesOnAllEdges",
+        "finally mesh",
+    }
+
+    with open(filepath, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    kept_lines = []
+    skip_block = False
+    for line in lines:
+        if line.startswith("# --- ") and line.rstrip().endswith(" ---"):
+            operation = line[len("# --- ") : -len(" ---") - 1]
+            skip_block = operation in mesh_operations
+        if not skip_block:
+            kept_lines.append(line)
+        elif line.strip() == "gmsh.finalize()":
+            kept_lines.append(line)
+
+    with open(filepath, "w", encoding="utf-8") as f:
+        f.writelines(kept_lines)
+
+
 def checkIsolatedEntities():
     """Check for isolated points with less than 2 adjacent curves,
     which may cause fragmentation issues.

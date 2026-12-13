@@ -40,6 +40,7 @@ _mesh_quality_state = {
     "options": {},
     "visibility": {},
 }
+_mesh_state = {"removed": False}
 
 
 @dataclass
@@ -182,6 +183,7 @@ def main(file_name, debug, replay):
         else:
             hc.replayScript(study_name)
 
+        updateMeshButton()
         checkMeshable()
         while gfltk.isAvailable() and checkForEvent(study_name, debug):
             gfltk.wait(0.1)
@@ -491,8 +493,11 @@ def checkForEvent(study_name, debug):
     if looped is None:
         _set_active_button(None)
 
-    if action == ["Write mesh"]:
-        if checkMeshable():
+    if action in (["Write mesh"], ["Remove mesh"], ["Mesh CAD"]):
+        if meshExists():
+            gonelab.setString("ONELAB/Action", [""])
+            removeMeshCommand(study_name)
+        elif checkMeshable():
             print("Info    : Meshing CAD...")
             gonelab.setString("ONELAB/Action", [""])
             meshCADCommand(first_mesh=True)
@@ -660,7 +665,7 @@ def finalizeGmsh(study_name):
     with open(replay_path, "r", encoding="utf-8") as f:
         lines = f.readlines()
     if (
-        line1 not in lines and checkMeshable()
+        line1 not in lines and not _mesh_state["removed"] and checkMeshable()
     ):  # Ensure final meshing is in the script for replay.
         hc.appendToScript(
             {
@@ -695,6 +700,58 @@ def showWriteMeshButton():
         json.dumps([gui_parameters.button_parameter(gui_parameters.WRITE_MESH)])
     )
     gfltk.update()
+
+
+def meshExists():
+    """Return whether the model currently contains 2D or 3D elements."""
+    for dimension in (3, 2):
+        _, element_tags, _ = gmodel.mesh.getElements(dimension)
+        if any(len(tags) for tags in element_tags):
+            return True
+    return False
+
+
+def updateMeshButton():
+    """Replace Mesh CAD with Remove mesh while a mesh exists."""
+    first_label = "Remove mesh" if meshExists() else "Mesh CAD"
+    gonelab.setString("ONELAB/Button", [first_label, "Write mesh"])
+    gonelab.set(
+        json.dumps(
+            [
+                gui_parameters.button_parameter(
+                    gui_parameters.WRITE_MESH, visible=meshExists()
+                )
+            ]
+        )
+    )
+    gfltk.update()
+
+
+def removeMeshCommand(study_name):
+    """Remove mesh data, constraints, volumes and their replay operations."""
+    for view_tag in _mesh_quality_state["views"]:
+        gmsh.view.remove(view_tag)
+    _mesh_quality_state["views"] = []
+    _mesh_quality_state["options"] = {}
+    _mesh_quality_state["visibility"] = {}
+    _mesh_quality_state["active"] = False
+    _mesh_quality_state["quality"] = None
+
+    hc.removeMeshOperationsFromScript(study_name)
+    gmodel.mesh.clear()
+    volumes = gmodel.getEntities(3)
+    if volumes:
+        gmsh.model.occ.remove(volumes, recursive=False)
+        gmsh.model.occ.synchronize()
+
+    goption.setNumber("Geometry.Surfaces", 1)
+    goption.setNumber("Geometry.Volumes", 1)
+    goption.setNumber("Mesh.Surfaces", 0)
+    applyViewMode(_view_state["mode"])
+    _mesh_state["removed"] = True
+    updateMeshButton()
+    print("Info    : Removed mesh, meshing rules, volumes and replay operations")
+    return True
 
 
 def getPreviousCADCommand(study_name):
@@ -1110,12 +1167,15 @@ def meshCADCommand(first_mesh):
         goption.setNumber("Geometry.Surfaces", 0)
         goption.setNumber("Mesh.Surfaces", 0)
         goption.setNumber("Geometry.Surfaces", 0)
+        _mesh_state["removed"] = False
+        updateMeshButton()
+        return True
     else:
         print(
             "Info    : All volumes must contain 6 faces to be meshable, \n"
             "          please modify the geometry and try again"
         )
-    return True
+        return False
 
 
 def projectPointOnCurveCommand():
