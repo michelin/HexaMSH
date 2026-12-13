@@ -1739,10 +1739,15 @@ def splitSurfaceByCurve(p1, p2, pattern=None):
     return nc
 
 
-def splitTriangleSurface(s):
-    """split a triangular surface into 3 smaller quadrilaterals by adding midpoints on each edge + creating a central point, then remeshing."""
+def splitTriangleSurface(s, existing_midpoints_s=None):
+    """Split a triangular surface into 3 smaller quadrilaterals."""
     start10 = time.time()
-    midpoint, midpoint_curves = generateQuadrilaterals(s)
+    midpoint, midpoint_curves = generateQuadrilaterals(s, midpoints=existing_midpoints_s)
+    if midpoint is None or midpoint_curves is None:
+        print(
+            f"Error   : Failed to generate quadrilaterals for surface {s}"
+        )
+        return False
     end10 = time.time()
     print(f"Info    : Split triangle surface {s} in {end10 - start10:.2f} seconds")
     return True
