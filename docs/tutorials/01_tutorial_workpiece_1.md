@@ -225,8 +225,40 @@ You only need to select one edge. HexaMSH automatically applies the same number 
 ![tuto_1_new_mesh](../images/tuto_1_new_mesh.png){width="400"}
 </figure>
 
+
+
+### Check the mesh quality
+
+Before writing the mesh, click **Mesh quality** in the ONELAB **View** section.
+The button hides the geometry and the usual mesh edges and faces, then cycles
+through three element-quality criteria:
+
+1. **angleShape** highlights angular distortion.
+2. **Scaled Jacobian** (`minSJ`) highlights distorted, collapsed, or inverted
+   elements. Values close to zero, especially negative values, require
+   inspection.
+3. **maxEdge/minEdge** highlights elongated elements through their edge-length
+   aspect ratio. The ideal value is 1 and it increases with elongation.
+4. A fourth click restores the normal view.
+
+Inspect the color map and rotate or zoom the model to locate the lowest-quality
+elements. In HexaMSH's structured blocks, common problem areas are corners,
+narrow regions, curved surfaces, and interfaces between blocks.
+
+If low-quality elements are found, click **Remove mesh**. This clears the mesh,
+its meshing rules, and its generated volumes while preserving the current
+geometry partitioning. You can then adjust the node counts or improve the
+partitioning, click **Mesh CAD** again, and repeat the quality check.
+
+See [Mesh quality](../commands/25_mesh_quality/) and
+[Remove mesh](../commands/26_remove_mesh/) for details.
+
+<figure markdown="span">
+![tuto_1_quality_check](../images/MeshQuality.png){width="800"}
+</figure>
+
+### Conclusion
+
 Once the node counts are correct, click **Write mesh** (shown once the CAD is meshed) or close the Gmsh window. HexaMSH writes the result to `output/<study_name>.msh`.
-
-
 
 

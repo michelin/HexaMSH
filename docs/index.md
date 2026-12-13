@@ -80,6 +80,9 @@ You can then modify the mesh, through the GUI, with:
 
 - [Set number of nodes on one edge](commands/20_set_number_of_nodes_on_edges/)
 - [Set number of nodes on all edges](commands/19_set_number_of_nodes_on_all_edges/)
+- [Inspect mesh quality](commands/25_mesh_quality/)
+- [Remove mesh](commands/26_remove_mesh/) to return to the geometry while
+  preserving its current partitioning
 
 The **Write** section groups the output buttons:
 
