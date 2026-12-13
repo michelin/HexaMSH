@@ -758,7 +758,15 @@ def _create_mesh_quality_view(quality_type):
         if len(tags) == 0:
             continue
         try:
-            qualities = gmodel.mesh.getElementQualities(tags, quality_type)
+            if quality_type == "edgeAspectRatio":
+                max_edges = gmodel.mesh.getElementQualities(tags, "maxEdge")
+                min_edges = gmodel.mesh.getElementQualities(tags, "minEdge")
+                qualities = [
+                    max_edge / min_edge if min_edge > 0 else float("inf")
+                    for max_edge, min_edge in zip(max_edges, min_edges)
+                ]
+            else:
+                qualities = gmodel.mesh.getElementQualities(tags, quality_type)
         except (TypeError, RuntimeError) as exc:
             print(
                 f"Warning : Could not compute {quality_type} quality "
@@ -788,8 +796,8 @@ def _create_mesh_quality_view(quality_type):
 
 
 def toggleMeshQualityViewCommand():
-    """Cycle angleShape, scaled Jacobian, then the normal mesh view."""
-    if _mesh_quality_state["quality"] == "minSJ":
+    """Cycle angle shape, scaled Jacobian, aspect ratio, then normal."""
+    if _mesh_quality_state["quality"] == "edgeAspectRatio":
         for view_tag in _mesh_quality_state["views"]:
             gmsh.view.remove(view_tag)
         for option_name, value in _mesh_quality_state["options"].items():
@@ -805,9 +813,12 @@ def toggleMeshQualityViewCommand():
         print("Info    : Restored the normal mesh view")
         return True
 
-    quality_type = (
-        "minSJ" if _mesh_quality_state["quality"] == "angleShape" else "angleShape"
-    )
+    quality_cycle = {
+        None: "angleShape",
+        "angleShape": "minSJ",
+        "minSJ": "edgeAspectRatio",
+    }
+    quality_type = quality_cycle[_mesh_quality_state["quality"]]
     view_tag = _create_mesh_quality_view(quality_type)
 
     if view_tag is None:
@@ -836,7 +847,12 @@ def toggleMeshQualityViewCommand():
     _mesh_quality_state["active"] = True
     _mesh_quality_state["quality"] = quality_type
     gmsh.graphics.draw()
-    quality_label = "Scaled Jacobian" if quality_type == "minSJ" else "angleShape"
+    quality_labels = {
+        "angleShape": "angleShape",
+        "minSJ": "Scaled Jacobian",
+        "edgeAspectRatio": "maxEdge/minEdge",
+    }
+    quality_label = quality_labels[quality_type]
     print(f"Info    : Showing mesh quality with {quality_label}")
     return True
 
