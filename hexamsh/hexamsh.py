@@ -1346,9 +1346,8 @@ def _select_surface_midpoints(surface):
     midpoints = selectNPoints(midpoint_count)
     if midpoints is None:
         return None
-    if (
-        len(set(midpoints)) != midpoint_count
-        or not set(midpoints).issubset(set(boundary_points))
+    if len(set(midpoints)) != midpoint_count or not set(midpoints).issubset(
+        set(boundary_points)
     ):
         print(
             f"Info    : Select {midpoint_count} distinct boundary point"
@@ -1372,9 +1371,7 @@ def splitTriangleSurfaceCommand():
     if not hc.splitTriangleSurface(s1, core_midpoints):
         return False
 
-    arguments = (
-        f"{s1}" if core_midpoints is None else f"{s1}, midpoints={midpoints}"
-    )
+    arguments = f"{s1}" if core_midpoints is None else f"{s1}, midpoints={midpoints}"
     hc.appendToScript(
         {
             "name": "splitTriangleSurface",
@@ -1424,7 +1421,7 @@ def splitWedgeVolumeCommand():
         arguments += f", existing_midpoints_s1={selected_midpoints_s1}"
     if selected_midpoints_s2:
         arguments += f", existing_midpoints_s2={selected_midpoints_s2}"
-        
+
     hc.appendToScript(
         {
             "name": "splitWedgeVolume",

@@ -569,8 +569,12 @@ def createPointOnCurve(curve, ratio=0.5):
 
             length0 = cumulative[segment - 1]
             length1 = cumulative[segment]
-            local_ratio = (target - length0) / (length1 - length0) if length1 > length0 else 0.0
-            tmid = params[segment - 1] + local_ratio * (params[segment] - params[segment - 1])
+            local_ratio = (
+                (target - length0) / (length1 - length0) if length1 > length0 else 0.0
+            )
+            tmid = params[segment - 1] + local_ratio * (
+                params[segment] - params[segment - 1]
+            )
 
     xmid, ymid, zmid = gmodel.getValue(1, curve, [tmid])
     new_point = gocc.addPoint(xmid, ymid, zmid)
@@ -757,7 +761,7 @@ def generateQuadrilaterals(s, midpoints=None):
     if len(midpoints) != 3:
         print(f"Error   : Failed to generate three midpoints for surface {s}")
         return None, None
-        
+
     # Create central point
     coords_list = [np.array(gmodel.getValue(0, p, []), dtype=float) for p in midpoints]
     central_point_coords = np.mean(coords_list, axis=0)
@@ -1742,11 +1746,11 @@ def splitSurfaceByCurve(p1, p2, pattern=None):
 def splitTriangleSurface(s, existing_midpoints_s=None):
     """Split a triangular surface into 3 smaller quadrilaterals."""
     start10 = time.time()
-    midpoint, midpoint_curves = generateQuadrilaterals(s, midpoints=existing_midpoints_s)
+    midpoint, midpoint_curves = generateQuadrilaterals(
+        s, midpoints=existing_midpoints_s
+    )
     if midpoint is None or midpoint_curves is None:
-        print(
-            f"Error   : Failed to generate quadrilaterals for surface {s}"
-        )
+        print(f"Error   : Failed to generate quadrilaterals for surface {s}")
         return False
     end10 = time.time()
     print(f"Info    : Split triangle surface {s} in {end10 - start10:.2f} seconds")
@@ -1880,9 +1884,18 @@ def splitWedgeVolume(s1, s2, existing_midpoints_s1=None, existing_midpoints_s2=N
     - Connectind the two opposite triangular surfaces s1 and s2 with 3 side surfaces
     """
     startw = time.time()
-    central_point_s1, midpoint_curves_s1 = generateQuadrilaterals(s1, midpoints=existing_midpoints_s1)
-    central_point_s2, midpoint_curves_s2 = generateQuadrilaterals(s2, midpoints=existing_midpoints_s2)
-    if central_point_s1 is None or central_point_s2 is None or midpoint_curves_s1 is None or midpoint_curves_s2 is None:
+    central_point_s1, midpoint_curves_s1 = generateQuadrilaterals(
+        s1, midpoints=existing_midpoints_s1
+    )
+    central_point_s2, midpoint_curves_s2 = generateQuadrilaterals(
+        s2, midpoints=existing_midpoints_s2
+    )
+    if (
+        central_point_s1 is None
+        or central_point_s2 is None
+        or midpoint_curves_s1 is None
+        or midpoint_curves_s2 is None
+    ):
         print("Error   : Failed to generate quadrilaterals for the wedge volume")
         return False
 
