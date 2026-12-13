@@ -40,6 +40,10 @@ the [Code of Conduct](https://github.com/michelin/HexaMSH/blob/main/CODE_OF_COND
 ### 1.1.3
 Add an ONELAB **Switch surface representation** button to toggle between solid and wireframe views (`Alt+T`).
 
+Forces Createcurve ratio based on arc-length (more generic)
+
+Gives the possibility to select midpoints while splitting a triangle or a wedge if the points already exist
+
 ### 1.1.2
 Add Heal CAD (`H`) and Heal surfaces (`Shift+H`) geometry commands, with documentation.
 
