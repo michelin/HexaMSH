@@ -520,7 +520,7 @@ def createLoopFromPoints(ps):
 
 
 def createPointOnCurve(curve, ratio=0.5):
-    """Crreate a point at a specified ratio along a curve.
+    """Create a point at a specified arc-length ratio along a curve.
 
     Ratio is measured along the preferred orientation (+X, then +Y, then +Z).
     """
@@ -529,8 +529,7 @@ def createPointOnCurve(curve, ratio=0.5):
 
     ratio = max(0.0, min(1.0, float(ratio)))
 
-    # Determine preferred curve orientation from scalar products with X/Y/Z axes,
-    # then infer sign (+/-) on the dominant axis.
+    # Determine preferred curve orientation from the dominant displacement axis.
     x0, y0, z0 = gmodel.getValue(1, curve, [tmin])
     x1, y1, z1 = gmodel.getValue(1, curve, [tmax])
     p0 = np.array([x0, y0, z0], dtype=float)
@@ -538,18 +537,41 @@ def createPointOnCurve(curve, ratio=0.5):
     d = p1 - p0
 
     tol = 1e-12
-    axes = np.eye(3, dtype=float)  # X, Y, Z
-    scalar_products = axes @ d
-    dominant_axis = int(np.argmax(np.abs(scalar_products)))
-    dominant_value = scalar_products[dominant_axis]
+    scalar_products = np.eye(3, dtype=float) @ d
+    dominant_value = scalar_products[int(np.argmax(np.abs(scalar_products)))]
 
-    if abs(dominant_value) <= tol:
-        forward = True
-    else:
-        forward = dominant_value > 0.0
-
+    forward = True if abs(dominant_value) <= tol else dominant_value > 0.0
     tr = ratio if forward else (1.0 - ratio)
-    tmid = tmin + tr * (tmax - tmin)
+
+    if tr <= tol:
+        tmid = tmin
+    elif tr >= 1.0 - tol:
+        tmid = tmax
+    else:
+        # Curve parameters are not necessarily proportional to arc length.
+        # Sample the curve and invert its cumulative chord length so that
+        # ratio consistently denotes a fraction of the geometric curve length.
+        sample_count = 512
+        params = np.linspace(tmin, tmax, sample_count + 1)
+        points = np.asarray(
+            [gmodel.getValue(1, curve, [t]) for t in params], dtype=float
+        )
+        segment_lengths = np.linalg.norm(np.diff(points, axis=0), axis=1)
+        cumulative = np.concatenate(([0.0], np.cumsum(segment_lengths)))
+        total_length = cumulative[-1]
+
+        if not np.isfinite(total_length) or total_length <= tol:
+            tmid = tmin + tr * (tmax - tmin)
+        else:
+            target = tr * total_length
+            segment = int(np.searchsorted(cumulative, target, side="left"))
+            segment = max(1, min(segment, sample_count))
+
+            length0 = cumulative[segment - 1]
+            length1 = cumulative[segment]
+            local_ratio = (target - length0) / (length1 - length0) if length1 > length0 else 0.0
+            tmid = params[segment - 1] + local_ratio * (params[segment] - params[segment - 1])
+
     xmid, ymid, zmid = gmodel.getValue(1, curve, [tmid])
     new_point = gocc.addPoint(xmid, ymid, zmid)
     return new_point
@@ -712,19 +734,18 @@ def findCADFile():
         return cad_files[0]
 
 
-def generateQuadrilaterals(s):
+def generateQuadrilaterals(s, midpoints=None):
     """Generate quadrilaterals on a triangular surface by adding midpoints and a central point."""
+    midpoints = [] if midpoints is None else list(midpoints)
     # Add midpoints on each edge
-    midpoints = []
     _, curves = gmodel.getAdjacencies(2, s)
-    if len(curves) != 3:
-        print(f"Error   : Surface {s} is not triangular, cannot split")
-        return False
 
     # As the for loop splits the curves, the tags might change, we rely on the points instead
     pairs_of_points = []
     for c in curves:
         _, points = gmodel.getAdjacencies(1, c)
+        if midpoints and any(point in points for point in midpoints):
+            continue
         pairs_of_points.append(points)
 
     for points in pairs_of_points:
@@ -733,6 +754,10 @@ def generateQuadrilaterals(s):
         new_point = addPointOnCurve(curve, ratio=0.5)
         midpoints.append(new_point)
 
+    if len(midpoints) != 3:
+        print(f"Error   : Failed to generate three midpoints for surface {s}")
+        return None, None
+        
     # Create central point
     coords_list = [np.array(gmodel.getValue(0, p, []), dtype=float) for p in midpoints]
     central_point_coords = np.mean(coords_list, axis=0)
@@ -1844,14 +1869,18 @@ def splitVolumeByPointLoop(point_selection):
     return True
 
 
-def splitWedgeVolume(s1, s2):
+def splitWedgeVolume(s1, s2, existing_midpoints_s1=None, existing_midpoints_s2=None):
     """Split a wedge volume by:
     - Splitting the triangular surface s1 into 4 quadrilaterals
     - Connectind the two opposite triangular surfaces s1 and s2 with 3 side surfaces
     """
     startw = time.time()
-    central_point_s1, midpoint_curves_s1 = generateQuadrilaterals(s1)
-    central_point_s2, midpoint_curves_s2 = generateQuadrilaterals(s2)
+    central_point_s1, midpoint_curves_s1 = generateQuadrilaterals(s1, midpoints=existing_midpoints_s1)
+    central_point_s2, midpoint_curves_s2 = generateQuadrilaterals(s2, midpoints=existing_midpoints_s2)
+    if central_point_s1 is None or central_point_s2 is None or midpoint_curves_s1 is None or midpoint_curves_s2 is None:
+        print("Error   : Failed to generate quadrilaterals for the wedge volume")
+        return False
+
     new_curves = _connecting_opposite_points(midpoint_curves_s1, midpoint_curves_s2)
 
     if _create_side_surfaces_from_curves(

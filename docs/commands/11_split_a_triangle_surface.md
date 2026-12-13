@@ -14,6 +14,12 @@ Use this command to split a triangular surface by inserting:
 - a split point at the midpoint of each edge,
 - a central point at the barycenter of these split points.
 
+When the selected surface has between 4 and 6 boundary points, the command
+reuses its existing topology. Select the existing midpoint points:
+- 1 midpoint for 4 boundary points,
+- 2 midpoints for 5 boundary points,
+- 3 midpoints for 6 boundary points.
+
 The original triangle is replaced by new quadrilateral surfaces sharing the new split topology.
 
 <figure markdown="span">
@@ -26,7 +32,9 @@ The original triangle is replaced by new quadrilateral surfaces sharing the new 
 
 ### Inputs
 
-- **1. Triangle surface**: the target surface to split (must be triangular).
+- **1. Triangle surface**: the target surface to split.
+- **2–4. Midpoint points**: required when the boundary contains 4 to 6 points.
+  Select 1, 2, or 3 existing points respectively.
 
 ### Output
 
@@ -37,9 +45,13 @@ The original triangle is replaced by new quadrilateral surfaces sharing the new 
 
 ### Basic usage
 
-Run the triangle-splitting command from the GUI, then select a triangular surface.
+Run the triangle-splitting command from the GUI, then select a triangular
+surface. If it contains 4 to 6 boundary points, select 1 to 3 existing midpoint
+points as prompted.
 
 ### Notes
 
-- Only triangle surfaces are supported by this command.
+- A regular triangle is split automatically by generating one point on each edge.
+- A triangle already divided into 4 to 6 boundary points requires an explicit
+  selection of its existing midpoint points (1, 2, or 3 respectively).
 - This operation is useful for ensuring valid blocking, since triangles are not well suited to transfinite strategies.

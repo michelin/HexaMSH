@@ -1325,24 +1325,60 @@ def splitByPointLoopCommand():
     return True
 
 
+def _select_surface_midpoints(surface):
+    """Select existing midpoints needed to split a triangular boundary."""
+    boundary_points = hc.getPointsFromSurface(surface)
+    _, lines = gmodel.getAdjacencies(2, surface)
+    if len(boundary_points) not in range(4, 7):
+        if len(lines) == 3:
+            return []
+        print(
+            f"Info    : Surface {surface} must contain 3 curves or "
+            "between 4 and 6 boundary points."
+        )
+        return None
+
+    midpoint_count = len(boundary_points) - 3
+    print(
+        f"Info    : Select {midpoint_count} midpoint point"
+        f"{'s' if midpoint_count != 1 else ''} of surface {surface}"
+    )
+    midpoints = selectNPoints(midpoint_count)
+    if midpoints is None:
+        return None
+    if (
+        len(set(midpoints)) != midpoint_count
+        or not set(midpoints).issubset(set(boundary_points))
+    ):
+        print(
+            f"Info    : Select {midpoint_count} distinct boundary point"
+            f"{'s' if midpoint_count != 1 else ''} of surface {surface}."
+        )
+        return None
+    return midpoints
+
+
 def splitTriangleSurfaceCommand():
     """Interactive command: split a triangle surface into 3 quadrilaterals."""
     print("Info    : Select the triangle surface")
     s1 = getSurface()
     if s1 is None:
         return False
-    _, lines = gmodel.getAdjacencies(2, s1)
-    if lines is None or len(lines) != 3:
-        print(f"Info    : Selected surface {s1} is not a triangle.")
+    midpoints = _select_surface_midpoints(s1)
+    if midpoints is None:
         return False
 
-    if not hc.splitTriangleSurface(s1):
+    core_midpoints = midpoints or None
+    if not hc.splitTriangleSurface(s1, core_midpoints):
         return False
 
+    arguments = (
+        f"{s1}" if core_midpoints is None else f"{s1}, midpoints={midpoints}"
+    )
     hc.appendToScript(
         {
             "name": "splitTriangleSurface",
-            "content": f"hexamshcore.splitTriangleSurface({s1})\n\n",
+            "content": f"hexamshcore.splitTriangleSurface({arguments})\n\n",
         }
     )
     return True
@@ -1356,32 +1392,43 @@ def splitWedgeVolumeCommand():
     if s1 is None:
         print("Info    : Action cancelled.")
         return False
-
-    _, lines = gmodel.getAdjacencies(2, s1)
-    if lines is None or len(lines) != 3:
-        print(f"Info    : Selected surface {s1} is not a triangle.")
-        return False
-
     _highlight_entities_in_red([(2, s1)])
+
+    existing_midpoints_s1 = _select_surface_midpoints(s1)
+    if existing_midpoints_s1 is None:
+        return False
 
     s2 = getSurface()
     if s2 is None or s2 == s1:
         print("Info    : Action cancelled.")
         return False
-
-    _, lines = gmodel.getAdjacencies(2, s2)
-    if lines is None or len(lines) != 3:
-        print(f"Info    : Selected surface {s2} is not a triangle.")
-        return False
     _highlight_entities_in_red([(2, s2)])
 
-    if not hc.splitWedgeVolume(s1, s2):
+    existing_midpoints_s2 = _select_surface_midpoints(s2)
+    if existing_midpoints_s2 is None:
         return False
 
+    selected_midpoints_s1 = list(existing_midpoints_s1)
+    selected_midpoints_s2 = list(existing_midpoints_s2)
+
+    if not hc.splitWedgeVolume(
+        s1,
+        s2,
+        selected_midpoints_s1 or None,
+        selected_midpoints_s2 or None,
+    ):
+        return False
+
+    arguments = f"{s1}, {s2}"
+    if selected_midpoints_s1:
+        arguments += f", existing_midpoints_s1={selected_midpoints_s1}"
+    if selected_midpoints_s2:
+        arguments += f", existing_midpoints_s2={selected_midpoints_s2}"
+        
     hc.appendToScript(
         {
             "name": "splitWedgeVolume",
-            "content": f"hexamshcore.splitWedgeVolume({s1}, {s2})\n\n",
+            "content": f"hexamshcore.splitWedgeVolume({arguments})\n\n",
         }
     )
     return True
