@@ -33,6 +33,13 @@ gfltk = gmsh.fltk  # pylint: disable=invalid-name
 
 GUI_PARAMETERS = gui_parameters.GUI_PARAMETERS  # pylint: disable=invalid-name
 _view_state = {"mode": 2}  # pylint: disable=invalid-name
+_mesh_quality_state = {
+    "active": False,
+    "quality": None,
+    "views": [],
+    "options": {},
+    "visibility": {},
+}
 
 
 @dataclass
@@ -560,6 +567,7 @@ def executeAction(study_name, _debug, button=None):
         "View/Hide all non-meshable volumes": hideNonMeshableVolumesCommand,
         "View/Hide volumes by selecting a surface": hideNonMeshableVolumesBySelectionCommand,
         gui_parameters.TOGGLE_SURFACE_VIEW: shortcuts.toggleSurfaceTypeCommand,
+        gui_parameters.MESH_QUALITY_VIEW: toggleMeshQualityViewCommand,
     }
     view_action_executed = button in view_action
     if view_action_executed:
@@ -729,6 +737,107 @@ def hideGhostPoints():
 def hideMeshableVolumesCommand():
     """Hide all meshable surfaces and keep only non-meshable ones visible."""
     applyViewMode(0)
+    return True
+
+
+def _create_mesh_quality_view(quality_type):
+    """Create a post-processing view for the requested mesh quality."""
+    for dimension in (3, 2):
+        _, element_tags, _ = gmodel.mesh.getElements(dimension)
+        if any(len(tags) for tags in element_tags):
+            break
+    else:
+        print("Warning : No 2D or 3D mesh elements available")
+        return None
+
+    element_types, element_tags, _ = gmodel.mesh.getElements(dimension)
+    view_tag = gmsh.view.add(quality_type)
+    added_data = False
+
+    for element_type, tags in zip(element_types, element_tags):
+        if len(tags) == 0:
+            continue
+        try:
+            qualities = gmodel.mesh.getElementQualities(tags, quality_type)
+        except (TypeError, RuntimeError) as exc:
+            print(
+                f"Warning : Could not compute {quality_type} quality "
+                f"for element type {element_type}: {exc}"
+            )
+            continue
+        if len(qualities) == 0:
+            continue
+        gmsh.view.addModelData(
+            view_tag,
+            0,
+            "",
+            "ElementData",
+            list(tags),
+            [[float(quality)] for quality in qualities],
+            numComponents=1,
+        )
+        added_data = True
+
+    if not added_data:
+        gmsh.view.remove(view_tag)
+        print("Warning : Could not compute mesh quality data")
+        return None
+
+    gmsh.view.option.setNumber(view_tag, "Visible", 1)
+    return view_tag
+
+
+def toggleMeshQualityViewCommand():
+    """Cycle angleShape, scaled Jacobian, then the normal mesh view."""
+    if _mesh_quality_state["quality"] == "minSJ":
+        for view_tag in _mesh_quality_state["views"]:
+            gmsh.view.remove(view_tag)
+        for option_name, value in _mesh_quality_state["options"].items():
+            goption.setNumber(option_name, value)
+        for (dimension, tag), visible in _mesh_quality_state["visibility"].items():
+            gmodel.setVisibility([(dimension, tag)], visible)
+        _mesh_quality_state["views"] = []
+        _mesh_quality_state["options"] = {}
+        _mesh_quality_state["visibility"] = {}
+        _mesh_quality_state["active"] = False
+        _mesh_quality_state["quality"] = None
+        gmsh.graphics.draw()
+        print("Info    : Restored the normal mesh view")
+        return True
+
+    quality_type = (
+        "minSJ" if _mesh_quality_state["quality"] == "angleShape" else "angleShape"
+    )
+    view_tag = _create_mesh_quality_view(quality_type)
+
+    if view_tag is None:
+        return False
+
+    for previous_view_tag in _mesh_quality_state["views"]:
+        gmsh.view.remove(previous_view_tag)
+
+    if not _mesh_quality_state["active"]:
+        options = (
+            "Geometry.Surfaces",
+            "Geometry.Volumes",
+            "Mesh.Points",
+            "Mesh.Lines",
+            "Mesh.SurfaceFaces",
+            "Mesh.VolumeEdges",
+            "Mesh.VolumeFaces",
+        )
+        _mesh_quality_state["options"] = {
+            option_name: goption.getNumber(option_name) for option_name in options
+        }
+        for option_name in options:
+            goption.setNumber(option_name, 0)
+
+    _mesh_quality_state["views"] = [view_tag]
+    _mesh_quality_state["active"] = True
+    _mesh_quality_state["quality"] = quality_type
+    gmsh.graphics.draw()
+    quality_label = "Scaled Jacobian" if quality_type == "minSJ" else "angleShape"
+    print(f"Info    : Showing mesh quality with {quality_label}")
     return True
 
 

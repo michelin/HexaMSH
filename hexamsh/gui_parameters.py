@@ -5,6 +5,7 @@ RATIO_PARAMETER = "Geometry/Add/A point on a curve (ratio)"
 ONE_EDGE_NODES = "Mesh/Set number of nodes on one edge"
 ALL_EDGES_NODES = "Mesh/Set number of nodes on all edges"
 TOGGLE_SURFACE_VIEW = "View/Toggle surface view"
+MESH_QUALITY_VIEW = "View/Mesh quality"
 # The "Write" section, with the buttons shown under their label.
 WRITE_CAD = "Write/CAD"
 WRITE_MESH = "Write/Mesh"
@@ -12,6 +13,7 @@ BUTTON_LABELS = {
     WRITE_CAD: "Write CAD (STEP)",
     WRITE_MESH: "Write mesh",
     TOGGLE_SURFACE_VIEW: "Switch surface representation",
+    MESH_QUALITY_VIEW: "Mesh quality",
 }
 ONE_EDGE_NODES_PARAMETER = f"{ONE_EDGE_NODES} (nodes)"
 ALL_EDGES_NODES_PARAMETER = f"{ALL_EDGES_NODES} (nodes)"
@@ -46,6 +48,7 @@ BUTTONS = [
     "View/Hide all non-meshable volumes",
     "View/Hide volumes by selecting a surface",
     TOGGLE_SURFACE_VIEW,
+    MESH_QUALITY_VIEW,
     ONE_EDGE_NODES,
     ALL_EDGES_NODES,
 ]
