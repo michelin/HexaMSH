@@ -1,5 +1,6 @@
 import math
 import os
+import tempfile
 import shutil
 import time
 from collections import defaultdict
@@ -8,6 +9,8 @@ from pathlib import Path
 
 import gmsh
 import numpy as np
+
+XAO_SNAPSHOT_DIR = Path(tempfile.gettempdir()) / "snapshots"
 
 # Cache frequently used Gmsh modules.
 if not gmsh.isInitialized():
@@ -1277,6 +1280,35 @@ def initializeTransfiniteConstraints():
     gmodel.setVisibility(entities_to_hide, 0)
 
 
+def loadLatestState(study_name):
+    """Restore the penultimate XAO snapshot for the given study."""
+    startx = time.time()
+    prefix = f"{study_name}_"
+    snapshots = sorted(
+        (
+            xao_file
+            for xao_file in XAO_SNAPSHOT_DIR.glob("*.xao")
+            if xao_file.name.startswith(prefix)
+        ),
+        key=lambda xao_file: xao_file.name,
+    )
+    if len(snapshots) < 2:
+        print(f"Warning : No snapshot files found for study {study_name}.")
+        return False
+
+    latest_snapshot = snapshots[-1]
+    previous_snapshot = snapshots[-2]
+    latest_snapshot.unlink()
+    gmsh.clear()
+    gmsh.open(str(previous_snapshot))
+    endx = time.time()
+    print(
+        f"Info    : Loaded XAO snapshot {previous_snapshot.name} "
+        f"in {endx - startx:.2f} seconds"
+    )
+    return True
+
+
 def merge2Curves(c1, c2, curve_dict=None):
     """Merge two curves sharing a single common endpoint into one curve, and update adjacent surfaces accordingly."""
     start = time.time()
@@ -1553,6 +1585,18 @@ def projectSurfaceOnSurface(s1, s2):
     removeDuplicates()
     end = time.time()
     print(f"Info    : Projected surface in {end - start:.2f} seconds")
+
+
+def removeAllXAOFiles(study_name):
+    """Remove XAO snapshots belonging only to the given study."""
+    prefix = f"{study_name}_"
+    for xao_file in XAO_SNAPSHOT_DIR.glob("*.xao"):
+        if not xao_file.name.startswith(prefix):
+            continue
+        try:
+            xao_file.unlink()
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            print(f"Warning : Could not remove XAO file {xao_file} ({exc})")
 
 
 def rebuildSurfaces():
@@ -1987,6 +2031,19 @@ def writeCAD():
     gmsh.write(str(path))
     print(f"Info    : Wrote CAD to {path} in {time.time() - startwc:.2f} seconds")
     return path
+
+
+def writeXAO(study_name):
+    """Write the current CAD state to an XAO file for the given study name."""
+    startx = time.time()
+    XAO_SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    iteration = 0
+    while (XAO_SNAPSHOT_DIR / f"{study_name}_{iteration:04d}.xao").exists():
+        iteration += 1
+    gmsh.write(str(XAO_SNAPSHOT_DIR / f"{study_name}_{iteration:04d}.xao"))
+    endx = time.time()
+    print(f"Info    : Wrote XAO in {endx - startx:.2f} seconds")
+    return True
 
 
 def _aabb_distance(bb1, bb2):

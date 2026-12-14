@@ -175,6 +175,7 @@ def main(file_name, debug, replay):
         # Create a new replay script only for fresh sessions.
         if not replay:
             hc.initializeScript(study_name, filename="replay.py")
+        hc.removeAllXAOFiles(study_name)
         initializeGUI(debug)
 
         # Load CAD directly or reconstruct it from replayed operations.
@@ -182,17 +183,18 @@ def main(file_name, debug, replay):
             hc.initializeCAD()
         else:
             hc.replayScript(study_name)
-
-        updateMeshButton()
+        hc.writeXAO(study_name)
         checkMeshable()
         while gfltk.isAvailable() and checkForEvent(study_name, debug):
             gfltk.wait(0.1)
         if checkMeshable():
             finalizeGmsh(study_name)
+            hc.removeAllXAOFiles(study_name)
     finally:
         if mouse_listener is not None and mouse_listener.is_alive():
             mouse_listener.stop()
         gmsh.finalize()
+        hc.removeAllXAOFiles(study_name)
 
 
 def splitSurfaceByCurveCommand():
@@ -564,7 +566,9 @@ def executeAction(study_name, _debug, button=None):
         "Geometry/Heal/ Surfaces": rebuildSurfacesCommand,
     }
     if button in geometry_action:
-        geometry_action[button]()
+        succeeded = geometry_action[button]()
+        if succeeded is not False and button != "Geometry/ Undo previous action":
+            hc.writeXAO(study_name)
 
     view_action = {
         "View/Show all volumes": showAllVolumesCommand,
@@ -756,8 +760,8 @@ def removeMeshCommand(study_name):
 
 def getPreviousCADCommand(study_name):
     """Undo last scripted operation by replaying script minus final block."""
-    hc.removeLastOperationFromScript(study_name)
-    hc.replayScript(study_name)
+    if hc.loadLatestState(study_name):
+        hc.removeLastOperationFromScript(study_name)
     return True
 
 
