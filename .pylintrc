@@ -1,5 +1,5 @@
 [MASTER]
-ignore=tests
+ignore=tests,build
 persistent=yes
 jobs=0
 

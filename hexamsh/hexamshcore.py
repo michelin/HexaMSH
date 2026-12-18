@@ -1488,7 +1488,7 @@ def occsync():
     """Synchronize the OCC model with the GModel."""
     try:
         gocc.synchronize()
-    except Exception as e:
+    except Exception as e:  # pylint: disable=broad-exception-caught
         print(f"Error   : Failed to synchronize OCC model with GModel: {e}")
 
 

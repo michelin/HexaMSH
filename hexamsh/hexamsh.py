@@ -451,7 +451,7 @@ _active_button = None
 
 def _set_active_button(button):
     """Tint the button of the running action in green; None clears it."""
-    global _active_button
+    global _active_button  # pylint: disable=global-statement
     if button == _active_button:
         return
     previous, _active_button = _active_button, button
@@ -1437,10 +1437,12 @@ def splitBy3PointsCommand():
     """Interactive command: split all volumes by a 3-point plane."""
     print("Info    : Select 3 points to define the splitting plane")
     points = selectNPoints(3)
-    if points is None:
+    if not isinstance(points, (list, tuple)) or len(points) != 3:
         return False
 
-    p1, p2, p3 = points
+    p1 = points[0]
+    p2 = points[1]
+    p3 = points[2]
     if not hc.splitVolumeBy3Points(p1, p2, p3, None):
         return False
 
@@ -1457,10 +1459,13 @@ def splitBy4PointsCommand():
     """Interactive command: split all volumes by a 4-point surface."""
     print("Info    : Select 4 points to define the splitting surface")
     points = selectNPoints(4)
-    if points is None:
+    if not isinstance(points, (list, tuple)) or len(points) != 4:
         return False
 
-    p1, p2, p3, p4 = points
+    p1 = points[0]
+    p2 = points[1]
+    p3 = points[2]
+    p4 = points[3]
     if not hc.splitVolumeBy4Points(p1, p2, p3, p4, None):
         return False
 

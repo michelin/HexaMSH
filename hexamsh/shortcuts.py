@@ -84,7 +84,7 @@ def is_selection_in_progress():
 
 def is_action_pending():
     """Return whether another action was requested (button or shortcut)."""
-    global _pending_seen
+    global _pending_seen  # pylint: disable=global-statement
     if _interrupt_requested.is_set():
         return True
     try:
@@ -99,7 +99,7 @@ def is_action_pending():
 
 def take_pending_request():
     """Return (click time, requested by shortcut) of the pending action and reset."""
-    global _pending_seen, _via_hotkey
+    global _pending_seen, _via_hotkey  # pylint: disable=global-statement
     request = (_pending_seen if _pending_seen is not None else monotonic(), _via_hotkey)
     _pending_seen = None
     _via_hotkey = False
@@ -113,13 +113,13 @@ def get_repeat_action():
 
 def start_repeat(action):
     """Keep proposing `action` once it is done."""
-    global _repeat_action
+    global _repeat_action  # pylint: disable=global-statement
     _repeat_action = action
 
 
 def stop_repeat():
     """Leave the loop mode."""
-    global _repeat_action
+    global _repeat_action  # pylint: disable=global-statement
     _repeat_action = None
 
 
@@ -159,7 +159,7 @@ def selecting_entities():
 
 def _trigger_action(action):
     """Request a ONELAB button action, as if its button had been clicked."""
-    global _via_hotkey
+    global _via_hotkey  # pylint: disable=global-statement
     _via_hotkey = True
     gonelab.setString("ONELAB/Action", [action])
 
@@ -171,7 +171,7 @@ def _add_hotkey(hotkey, callback, interrupts=True, in_selection=None):
     selection (`in_selection`), only action hotkeys that do not collide with a
     selection key run, unless told otherwise.
     """
-    global keyboard
+    global keyboard  # pylint: disable=global-statement
 
     if keyboard is None:
         return None
