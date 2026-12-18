@@ -37,6 +37,12 @@ the [Code of Conduct](https://github.com/michelin/HexaMSH/blob/main/CODE_OF_COND
 
 ## Release Notes
 
+### 1.3.0
+
+Update to Gmsh 5: 
+- New UI 
+- Now the undo relies on XAO temp files in TEMP dir (much faster)
+
 ### 1.2.0
 
 Add an ONELAB **Mesh quality** button to cycle through angle shape, scaled Jacobian, and maximum-edge/minimum-edge aspect ratio visualizations. Click it again to return to the normal mesh view.
