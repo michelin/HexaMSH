@@ -13,7 +13,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dynamic = ["version"]
-dependencies = ["gmsh==4.15.2", "numpy", "click", "scipy", "keyboard", "pynput"]
+dependencies = ["gmsh==5.*", "numpy", "click", "scipy", "keyboard", "pynput"]
 
 [project.urls]
 Homepage = "https://github.com/michelin/HexaMSH"
