@@ -1,7 +1,7 @@
 import math
 import os
-import tempfile
 import shutil
+import tempfile
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
