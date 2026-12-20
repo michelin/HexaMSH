@@ -2264,7 +2264,6 @@ def _connecting_opposite_points(ps1, ps2):
                         break
                 pairs.append((i, j))
                 nc = createCurve(i, j, pattern=pattern_curve)
-                print(f"Creating new connecting curve between points {i} and {j} with pattern curve {pattern_curve}")
                 if nc:
                     new_curves.append(nc)
     if new_curves:
