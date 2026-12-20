@@ -375,10 +375,79 @@ def computeExtrusionNormal(s1, s2):
     return normal
 
 
+def _interpolate_mapped_curve_points(
+    p1, p2, pattern=None, nb_interpolation_points=100
+):
+    """Create points interpolated linearly or mapped from a pattern curve."""
+    x1, y1, z1 = gmodel.getValue(0, p1, [])
+    x2, y2, z2 = gmodel.getValue(0, p2, [])
+
+    if pattern is None:
+        interp_points = []
+        for i in range(1, nb_interpolation_points + 1):
+            alpha = i / (nb_interpolation_points + 1)
+            interp_points.append(
+                (
+                    x1 + (x2 - x1) * alpha,
+                    y1 + (y2 - y1) * alpha,
+                    z1 + (z2 - z1) * alpha,
+                )
+            )
+        return interp_points
+
+    try:
+        bounds = gmodel.getParametrizationBounds(1, pattern)
+        tmin, tmax = bounds[0][0], bounds[1][0]
+
+        ps = np.array(gmodel.getValue(1, pattern, [tmin]), dtype=float)
+        pe = np.array(gmodel.getValue(1, pattern, [tmax]), dtype=float)
+        p1_xyz = np.array([x1, y1, z1], dtype=float)
+        p2_xyz = np.array([x2, y2, z2], dtype=float)
+
+        direct_err = np.linalg.norm(p1_xyz - ps) + np.linalg.norm(p2_xyz - pe)
+        reverse_err = np.linalg.norm(p1_xyz - pe) + np.linalg.norm(p2_xyz - ps)
+        forward = direct_err <= reverse_err
+
+        if forward:
+            pstart, pend = ps, pe
+        else:
+            pstart, pend = pe, ps
+
+        d_start = p1_xyz - pstart
+        d_end = p2_xyz - pend
+        interp_points = []
+
+        for i in range(1, nb_interpolation_points + 1):
+            alpha = i / (nb_interpolation_points + 1)
+            t = (
+                tmin + alpha * (tmax - tmin)
+                if forward
+                else tmax - alpha * (tmax - tmin)
+            )
+            ppat = np.array(gmodel.getValue(1, pattern, [t]), dtype=float)
+            pnew = ppat + (1.0 - alpha) * d_start + alpha * d_end
+            interp_points.append(
+                (float(pnew[0]), float(pnew[1]), float(pnew[2]))
+            )
+        return interp_points
+    except (RuntimeError, ValueError, TypeError):
+        interp_points = []
+        for i in range(1, nb_interpolation_points + 1):
+            alpha = i / (nb_interpolation_points + 1)
+            interp_points.append(
+                (
+                    x1 + (x2 - x1) * alpha,
+                    y1 + (y2 - y1) * alpha,
+                    z1 + (z2 - z1) * alpha,
+                )
+            )
+        return interp_points
+
+
 def createCurve(
     p1, p2, pattern=None, support_surface=None, nb_interpolation_points=100
 ):
-    """Create a splitting curve on a common surface between two points."""
+    """Create a splitting curve between two points, optionally following a pattern."""
 
     common_curve = getCommonCurveFromTwoPoints(p1, p2)
     if common_curve is not None:
@@ -391,6 +460,20 @@ def createCurve(
         surfaces = [support_surface]
 
     if not surfaces:
+        if pattern is not None:
+            interp_points = _interpolate_mapped_curve_points(
+                p1, p2, pattern, nb_interpolation_points
+            )
+            interior_tags = [
+                gocc.addPoint(xi, yi, zi) for xi, yi, zi in interp_points
+            ]
+            try:
+                curve = gocc.addSpline([p1] + interior_tags + [p2])
+            except Exception as exc:  # pylint: disable=broad-exception-caught
+                print(f"Warning : Failed to create patterned curve: {exc}")
+                curve = None
+            gocc.remove([(0, tag) for tag in interior_tags])
+            return curve
         try:
             curve = gocc.addLine(p1, p2)
         except Exception as exc:  # pylint: disable=broad-exception-caught
@@ -410,77 +493,9 @@ def createCurve(
                 print(f"Warning : Failed to create line between {p1} and {p2}: {exc}")
                 return None
         else:
-            x1, y1, z1 = gmodel.getValue(0, p1, [])
-            x2, y2, z2 = gmodel.getValue(0, p2, [])
-
-            interp_points = []
-            if pattern is None:
-                # Original linear interpolation
-                for i in range(1, nb_interpolation_points + 1):
-                    t = i / (nb_interpolation_points + 1)
-                    xi = x1 + (x2 - x1) * t
-                    yi = y1 + (y2 - y1) * t
-                    zi = z1 + (z2 - z1) * t
-                    interp_points.append((xi, yi, zi))
-            else:
-                # Add interpolation points following the pattern curve's shape.
-                # Start from p1, go to p2, and sample points in between following the pattern curvature.
-                # Step by step:
-                # Sample the pattern curve
-                # compute the distance between p1 and the pattern curve's start point, and between p2 and the pattern curve's end point.
-                # offset the sampling in between p1 and p2 according to the pattern curve's shape.
-                try:
-                    bounds = gmodel.getParametrizationBounds(1, pattern)
-                    tmin, tmax = bounds[0][0], bounds[1][0]
-
-                    # Pattern end points for both orientations.
-                    ps = np.array(gmodel.getValue(1, pattern, [tmin]), dtype=float)
-                    pe = np.array(gmodel.getValue(1, pattern, [tmax]), dtype=float)
-                    p1_xyz = np.array([x1, y1, z1], dtype=float)
-                    p2_xyz = np.array([x2, y2, z2], dtype=float)
-
-                    # Choose orientation that best matches (p1 -> start, p2 -> end).
-                    direct_err = np.linalg.norm(p1_xyz - ps) + np.linalg.norm(
-                        p2_xyz - pe
-                    )
-                    reverse_err = np.linalg.norm(p1_xyz - pe) + np.linalg.norm(
-                        p2_xyz - ps
-                    )
-                    forward = direct_err <= reverse_err
-
-                    if forward:
-                        pstart, pend = ps, pe
-                    else:
-                        pstart, pend = pe, ps
-
-                    # Endpoint offsets from pattern to target segment ends.
-                    d_start = p1_xyz - pstart
-                    d_end = p2_xyz - pend
-
-                    for i in range(1, nb_interpolation_points + 1):
-                        alpha = i / (nb_interpolation_points + 1)
-                        t = (
-                            tmin + alpha * (tmax - tmin)
-                            if forward
-                            else tmax - alpha * (tmax - tmin)
-                        )
-
-                        ppat = np.array(gmodel.getValue(1, pattern, [t]), dtype=float)
-
-                        # Blend endpoint offsets along the path so the mapped curve
-                        # follows the pattern curvature while matching p1/p2.
-                        pnew = ppat + (1.0 - alpha) * d_start + alpha * d_end
-                        interp_points.append(
-                            (float(pnew[0]), float(pnew[1]), float(pnew[2]))
-                        )
-                except (RuntimeError, ValueError, TypeError):
-                    # Fallback to linear interpolation if pattern sampling fails.
-                    for i in range(1, nb_interpolation_points + 1):
-                        t = i / (nb_interpolation_points + 1)
-                        xi = x1 + (x2 - x1) * t
-                        yi = y1 + (y2 - y1) * t
-                        zi = z1 + (z2 - z1) * t
-                        interp_points.append((xi, yi, zi))
+            interp_points = _interpolate_mapped_curve_points(
+                p1, p2, pattern, nb_interpolation_points
+            )
 
             xi, yi, zi = interp_points[int(len(interp_points) / 2)]
 
@@ -2163,6 +2178,75 @@ def _concat_point_tags(*parts):
     return out
 
 
+def _get_curve_max_curvature(curve, num_samples=128):
+    """Return the maximum sampled curvature of a curve."""
+    if curve is None:
+        return -1.0
+
+    curve = int(curve)
+    try:
+        bounds = gmodel.getParametrizationBounds(1, curve)
+        tmin, tmax = float(bounds[0][0]), float(bounds[1][0])
+        max_curvature = 0.0
+
+        for t in np.linspace(tmin, tmax, num_samples + 1):
+            curvatures = np.asarray(
+                gmodel.getCurvature(1, curve, [float(t)]), dtype=float
+            ).ravel()
+            if curvatures.size:
+                finite_curvatures = curvatures[np.isfinite(curvatures)]
+                if finite_curvatures.size:
+                    max_curvature = max(
+                        max_curvature, float(np.max(np.abs(finite_curvatures)))
+                    )
+
+        if max_curvature > 0.0:
+            return max_curvature
+    except (RuntimeError, ValueError, TypeError, AttributeError):
+        pass
+
+    try:
+        bounds = gmodel.getParametrizationBounds(1, curve)
+        tmin, tmax = float(bounds[0][0]), float(bounds[1][0])
+        max_curvature = 0.0
+
+        for t in np.linspace(tmin, tmax, num_samples + 1):
+            derivative = np.asarray(
+                gmodel.getDerivative(1, curve, [float(t)]), dtype=float
+            ).ravel()
+            second_derivative = np.asarray(
+                gmodel.getSecondDerivative(1, curve, [float(t)]), dtype=float
+            ).ravel()
+            if derivative.size >= 3 and second_derivative.size >= 3:
+                r1 = derivative[:3]
+                r2 = second_derivative[:3]
+                denominator = np.linalg.norm(r1) ** 3
+                if denominator > 1e-15:
+                    curvature = np.linalg.norm(np.cross(r1, r2)) / denominator
+                    if np.isfinite(curvature):
+                        max_curvature = max(max_curvature, float(curvature))
+        return max_curvature
+    except (RuntimeError, ValueError, TypeError, AttributeError):
+        return -1.0
+
+
+def _get_most_curved_curve(curves, num_samples=128):
+    """Return the curve with the greatest sampled curvature."""
+    best_curve = None
+    best_curvature = -1.0
+
+    for curve in curves:
+        if curve is None:
+            continue
+        curve = abs(int(curve))
+        curvature = _get_curve_max_curvature(curve, num_samples)
+        if curvature > best_curvature:
+            best_curve = curve
+            best_curvature = curvature
+
+    return best_curve
+
+
 def _connecting_opposite_points(ps1, ps2):
     """Find pairs of points from two sets of curves and create connecting curves between them."""
     pairs = []
@@ -2171,8 +2255,16 @@ def _connecting_opposite_points(ps1, ps2):
         for j in ps2:
             surfaces = getCommonSurfacesFromTwoPoints(i, j)
             if surfaces:
+                _, curves = gmodel.getAdjacencies(2, surfaces[0])
+                pattern_curve = None
+                for c in curves:
+                    _, points = gmodel.getAdjacencies(1, c)
+                    if {i, j}.isdisjoint(points):
+                        pattern_curve = c
+                        break
                 pairs.append((i, j))
-                nc = createCurve(i, j)
+                nc = createCurve(i, j, pattern=pattern_curve)
+                print(f"Creating new connecting curve between points {i} and {j} with pattern curve {pattern_curve}")
                 if nc:
                     new_curves.append(nc)
     if new_curves:
@@ -2299,6 +2391,14 @@ def _create_merged_outer_surface(
 
 def _create_side_surfaces_from_curves(c1, mp1, c2, mp2, nc):
     """Create side surfaces between two sets of curves and split the volume accordingly."""
+    pattern_curve = _get_most_curved_curve(nc)
+    middle_curve = createCurve(
+        c1,
+        c2,
+        pattern=pattern_curve,
+        nb_interpolation_points=200,
+    )
+    occsync()
     for c in nc:
         _, points = gmodel.getAdjacencies(1, c)
         p1, p2 = points
