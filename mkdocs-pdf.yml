@@ -1,0 +1,8 @@
+INHERIT: mkdocs.yml
+plugins:
+  - awesome-pages
+  - search
+  - print-site:          # must stay last
+      add_to_navigation: true
+      add_cover_page: true
+      enumerate_headings: true

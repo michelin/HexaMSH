@@ -1,6 +1,5 @@
 site_name: HexaMSH Documentation
 site_description: HexaMSH is a Python library for generating hexahedral meshes using Gmsh and OpenCASCADE. It provides a high-level interface for creating and manipulating meshes, making it easier for users to generate complex meshes for their simulations.
-site_author: DORD/PM/ZEU/SIM
 site_url: https://michelin.github.io/HexaMSH/
 repo_url: https://github.com/michelin/HexaMSH
 repo_name: michelin/HexaMSH
