@@ -375,9 +375,7 @@ def computeExtrusionNormal(s1, s2):
     return normal
 
 
-def _interpolate_mapped_curve_points(
-    p1, p2, pattern=None, nb_interpolation_points=100
-):
+def _interpolate_mapped_curve_points(p1, p2, pattern=None, nb_interpolation_points=100):
     """Create points interpolated linearly or mapped from a pattern curve."""
     x1, y1, z1 = gmodel.getValue(0, p1, [])
     x2, y2, z2 = gmodel.getValue(0, p2, [])
@@ -426,9 +424,7 @@ def _interpolate_mapped_curve_points(
             )
             ppat = np.array(gmodel.getValue(1, pattern, [t]), dtype=float)
             pnew = ppat + (1.0 - alpha) * d_start + alpha * d_end
-            interp_points.append(
-                (float(pnew[0]), float(pnew[1]), float(pnew[2]))
-            )
+            interp_points.append((float(pnew[0]), float(pnew[1]), float(pnew[2])))
         return interp_points
     except (RuntimeError, ValueError, TypeError):
         interp_points = []
@@ -464,9 +460,7 @@ def createCurve(
             interp_points = _interpolate_mapped_curve_points(
                 p1, p2, pattern, nb_interpolation_points
             )
-            interior_tags = [
-                gocc.addPoint(xi, yi, zi) for xi, yi, zi in interp_points
-            ]
+            interior_tags = [gocc.addPoint(xi, yi, zi) for xi, yi, zi in interp_points]
             try:
                 curve = gocc.addSpline([p1] + interior_tags + [p2])
             except Exception as exc:  # pylint: disable=broad-exception-caught
