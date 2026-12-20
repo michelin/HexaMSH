@@ -36,6 +36,9 @@ the [Code of Conduct](https://github.com/michelin/HexaMSH/blob/main/CODE_OF_COND
 
 
 ## Release Notes
+### 1.3.1
+
+Improved curved wedge split
 
 ### 1.3.0
 
