@@ -23,7 +23,7 @@ gocc = gmodel.occ
 
 OUTPUT_FOLDER = "output"
 
-_UNTANGLE_MESH_GEOMETRY = False
+_UNTANGLE_STATE = {"enabled": False}
 
 goption.setNumber("General.NumThreads", 0)
 goption.setNumber("General.Verbosity", 0)
@@ -698,14 +698,14 @@ def findMeshableGroups():
 
 def normalizedDeterminantRatio(minimum, maximum):
     """Return a normalized determinant ratio constrained to the range [-1, 1]."""
-    if minimum != minimum or maximum != maximum:
+    if not math.isfinite(minimum) or not math.isfinite(maximum):
         return 0.0
     if maximum <= 0:
         return 0.0
     if minimum == 0:
         return 0.0
     ratio = minimum / maximum
-    if ratio != ratio:
+    if not math.isfinite(ratio):
         return 0.0
     return min(1.0, max(-1.0, float(ratio)))
 
@@ -1470,18 +1470,16 @@ def meshCAD(first_mesh=True):
 
 def isUntangleMeshGeometryEnabled():
     """Return whether optional mesh untangling is enabled for replay/output."""
-    return _UNTANGLE_MESH_GEOMETRY
+    return bool(_UNTANGLE_STATE["enabled"])
 
 
 def resetUntangleMeshGeometry():
     """Reset the optional untangle state without modifying the current mesh."""
-    global _UNTANGLE_MESH_GEOMETRY
-    _UNTANGLE_MESH_GEOMETRY = False
+    _UNTANGLE_STATE["enabled"] = False
 
 
 def untangleMeshGeometry(enabled=True):
     """Toggle post-generation geometry untangling while preserving the constraints."""
-    global _UNTANGLE_MESH_GEOMETRY
     enabled = bool(enabled)
     if enabled:
         gmesh.optimize(
@@ -1493,7 +1491,7 @@ def untangleMeshGeometry(enabled=True):
     else:
         gmesh.clear()
         gmesh.generate(3)
-    _UNTANGLE_MESH_GEOMETRY = enabled
+    _UNTANGLE_STATE["enabled"] = enabled
     print(f"Info    : Mesh untangle {'enabled' if enabled else 'disabled'}")
     return True
 

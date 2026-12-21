@@ -3,6 +3,7 @@
 # pylint: disable=too-many-lines
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
@@ -884,7 +885,7 @@ def _create_mesh_quality_view(quality_type):
         finite_ratios = [
             min(1.0, max(-1.0, float(ratio)))
             for ratio in determinant_ratios
-            if ratio == ratio
+            if math.isfinite(ratio)
         ]
         if finite_ratios:
             custom_min = min(finite_ratios)
