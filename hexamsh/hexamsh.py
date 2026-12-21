@@ -814,6 +814,7 @@ def _create_mesh_quality_view(quality_type):
     element_types, element_tags, _ = gmodel.mesh.getElements(dimension)
     view_tag = gmsh.view.add(quality_type)
     added_data = False
+    determinant_ratios = []
 
     for element_type, tags in zip(element_types, element_tags):
         if len(tags) == 0:
@@ -826,6 +827,16 @@ def _create_mesh_quality_view(quality_type):
                     max_edge / min_edge if min_edge > 0 else float("inf")
                     for max_edge, min_edge in zip(max_edges, min_edges)
                 ]
+            elif quality_type == "determinantRatio":
+                min_determinants = gmodel.mesh.getElementQualities(tags, "minDetJac")
+                max_determinants = gmodel.mesh.getElementQualities(tags, "maxDetJac")
+                qualities = [
+                    hc.normalizedDeterminantRatio(min_determinant, max_determinant)
+                    for min_determinant, max_determinant in zip(
+                        min_determinants, max_determinants
+                    )
+                ]
+                determinant_ratios.extend(qualities)
             else:
                 qualities = gmodel.mesh.getElementQualities(tags, quality_type)
         except (TypeError, RuntimeError) as exc:
@@ -853,11 +864,29 @@ def _create_mesh_quality_view(quality_type):
         return None
 
     gmsh.view.option.setNumber(view_tag, "Visible", 1)
+    if quality_type == "determinantRatio":
+        finite_ratios = [
+            min(1.0, max(-1.0, float(ratio)))
+            for ratio in determinant_ratios
+            if ratio == ratio
+        ]
+        if finite_ratios:
+            custom_min = min(finite_ratios)
+            custom_max = max(finite_ratios)
+        else:
+            custom_min = -1.0
+            custom_max = 1.0
+        gmsh.view.option.setNumber(view_tag, "RangeType", 2)
+        gmsh.view.option.setNumber(view_tag, "CustomMin", custom_min)
+        gmsh.view.option.setNumber(view_tag, "CustomMax", custom_max)
+        gmsh.view.option.setNumber(view_tag, "SaturateValues", 1)
+        gmsh.view.option.setNumber(view_tag, "IntervalsType", 2)
+        gmsh.view.option.setNumber(view_tag, "ScaleType", 1)
     return view_tag
 
 
 def toggleMeshQualityViewCommand():
-    """Cycle angle shape, scaled Jacobian, aspect ratio, then normal."""
+    """Cycle angle shape, determinant ratio, aspect ratio, then normal."""
     if _mesh_quality_state["quality"] == "edgeAspectRatio":
         for view_tag in _mesh_quality_state["views"]:
             gmsh.view.remove(view_tag)
@@ -876,9 +905,9 @@ def toggleMeshQualityViewCommand():
 
     quality_cycle = {
         None: "angleShape",
-        "angleShape": "minSJ",
-        "minSJ": "edgeAspectRatio",
-    }
+        "angleShape": "determinantRatio",
+        "determinantRatio": "edgeAspectRatio",
+	}
     quality_type = quality_cycle[_mesh_quality_state["quality"]]
     view_tag = _create_mesh_quality_view(quality_type)
 
@@ -910,7 +939,7 @@ def toggleMeshQualityViewCommand():
     gmsh.graphics.draw()
     quality_labels = {
         "angleShape": "angleShape",
-        "minSJ": "Scaled Jacobian",
+        "determinantRatio": "Jacobian determinant ratio",
         "edgeAspectRatio": "maxEdge/minEdge",
     }
     quality_label = quality_labels[quality_type]

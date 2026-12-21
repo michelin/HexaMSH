@@ -36,6 +36,13 @@ the [Code of Conduct](https://github.com/michelin/HexaMSH/blob/main/CODE_OF_COND
 
 
 ## Release Notes
+
+### 1.3.2
+
+Now it is possible to mesh a prism volume (appears in yellow), internally using the setExtrudedVolume() feature.
+
+Expose the Jacobian determinant ratio instead of the scaled Jacobian.
+
 ### 1.3.1
 
 Improved curved wedge split

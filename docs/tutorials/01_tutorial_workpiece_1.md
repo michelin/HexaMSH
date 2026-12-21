@@ -234,9 +234,11 @@ The button hides the geometry and the usual mesh edges and faces, then cycles
 through three element-quality criteria:
 
 1. **angleShape** highlights angular distortion.
-2. **Scaled Jacobian** (`minSJ`) highlights distorted, collapsed, or inverted
-   elements. Values close to zero, especially negative values, require
-   inspection.
+2. **Jacobian determinant ratio** (`minDetJac / maxDetJac`) highlights
+   variation and inversion of the Jacobian determinant within an element. The
+   ideal value is 1; values close to zero require inspection, and negative
+   values indicate an inverted or reversed element. The color scale uses the
+   observed minimum and maximum ratios, saturated to `[-1, 1]`.
 3. **maxEdge/minEdge** highlights elongated elements through their edge-length
    aspect ratio. The ideal value is 1 and it increases with elongation.
 4. A fourth click restores the normal view.
