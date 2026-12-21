@@ -2,6 +2,7 @@ import time
 
 start = time.time()
 import gmsh
+
 from hexamsh import hexamshcore
 
 hexamshcore.initializeGmsh()
@@ -22,7 +23,9 @@ hexamshcore.projectPointOnCurve(1, 17)
 hexamshcore.splitVolumeByPointLoop([17, 18, 3, 1])
 
 # --- splitWedgeVolume ---
-hexamshcore.splitWedgeVolume(17, 12, existing_midpoints_s1=[3], existing_midpoints_s2=[7])
+hexamshcore.splitWedgeVolume(
+    17, 12, existing_midpoints_s1=[3], existing_midpoints_s2=[7]
+)
 
 # --- splitWedgeVolume ---
 hexamshcore.splitWedgeVolume(14, 10)
