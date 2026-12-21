@@ -219,6 +219,7 @@ hexamshcore.setNumberOfNodesOnEdge(81, 3)
 
 # --- finally mesh ---
 hexamshcore.meshCAD(first_mesh=False)
+hexamshcore.untangleMeshGeometry(True)
 hexamshcore.writeMesh()
 
 gmsh.finalize()
