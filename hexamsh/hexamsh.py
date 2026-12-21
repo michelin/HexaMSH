@@ -183,6 +183,7 @@ def main(file_name, debug, replay):
             hc.initializeCAD()
         else:
             hc.replayScript(study_name)
+        updateMeshButton()
         hc.writeXAO(study_name)
         checkMeshable()
         while gfltk.isAvailable() and checkForEvent(study_name, debug):
@@ -585,6 +586,9 @@ def executeAction(study_name, _debug, button=None):
     mesh_action = {
         gui_parameters.ALL_EDGES_NODES: setNumberOfNodesOnAllEdgesCommand,
         gui_parameters.ONE_EDGE_NODES: setNumberOfNodesOnEdgeCommand,
+        gui_parameters.UNTANGLE_MESH: lambda: toggleUntangleMeshGeometryCommand(
+            study_name
+        ),
     }
     if button in mesh_action:
         mesh_action[button]()
@@ -719,12 +723,23 @@ def updateMeshButton():
     """Replace Mesh CAD with Remove mesh while a mesh exists."""
     first_label = "Remove mesh" if meshExists() else "Mesh CAD"
     gonelab.setString("ONELAB/Button", [first_label, "Write mesh"])
+    untangle_exists = meshExists()
+    untangle_color = (
+        gui_parameters.ACTIVE_COLOR
+        if hc.isUntangleMeshGeometryEnabled()
+        else gui_parameters.IDLE_COLOR
+    )
     gonelab.set(
         json.dumps(
             [
                 gui_parameters.button_parameter(
                     gui_parameters.WRITE_MESH, visible=meshExists()
-                )
+                ),
+                gui_parameters.button_parameter(
+                    gui_parameters.UNTANGLE_MESH,
+                    visible=untangle_exists,
+                    color=untangle_color,
+                ),
             ]
         )
     )
@@ -743,6 +758,7 @@ def removeMeshCommand(study_name):
 
     hc.removeMeshOperationsFromScript(study_name)
     gmodel.mesh.clear()
+    hc.resetUntangleMeshGeometry()
     volumes = gmodel.getEntities(3)
     if volumes:
         gmsh.model.occ.remove(volumes, recursive=False)
@@ -907,7 +923,7 @@ def toggleMeshQualityViewCommand():
         None: "angleShape",
         "angleShape": "determinantRatio",
         "determinantRatio": "edgeAspectRatio",
-	}
+    }
     quality_type = quality_cycle[_mesh_quality_state["quality"]]
     view_tag = _create_mesh_quality_view(quality_type)
 
@@ -1390,6 +1406,31 @@ def selectMultipleSurfaces():
         _highlight_entities_in_red([(2, s1)])
 
     return surfaces
+
+
+def toggleUntangleMeshGeometryCommand(study_name):
+    """Toggle post-generation Winslow untangling and persist it in replay."""
+    if not meshExists():
+        print("Info    : Untangle mesh is available after 3D meshing")
+        return False
+
+    enabled = not hc.isUntangleMeshGeometryEnabled()
+    try:
+        hc.untangleMeshGeometry(enabled)
+    except (RuntimeError, TypeError) as exc:
+        print(f"Warning : Could not update mesh untangling: {exc}")
+        return False
+
+    hc.setUntangleMeshGeometryInScript(study_name, enabled)
+    if enabled:
+        _set_active_button(gui_parameters.UNTANGLE_MESH)
+        print("Info    : UntangleMeshGeometry enabled")
+    else:
+        _set_active_button(None)
+        print("Info    : UntangleMeshGeometry disabled")
+    updateMeshButton()
+    gfltk.update()
+    return True
 
 
 def setNumberOfNodesOnEdgeCommand(nb_nodes=None):

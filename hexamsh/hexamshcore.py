@@ -23,6 +23,8 @@ gocc = gmodel.occ
 
 OUTPUT_FOLDER = "output"
 
+_UNTANGLE_MESH_GEOMETRY = False
+
 goption.setNumber("General.NumThreads", 0)
 goption.setNumber("General.Verbosity", 0)
 
@@ -694,6 +696,20 @@ def findMeshableGroups():
     return meshable
 
 
+def normalizedDeterminantRatio(minimum, maximum):
+    """Return a normalized determinant ratio constrained to the range [-1, 1]."""
+    if minimum != minimum or maximum != maximum:
+        return 0.0
+    if maximum <= 0:
+        return 0.0
+    if minimum == 0:
+        return 0.0
+    ratio = minimum / maximum
+    if ratio != ratio:
+        return 0.0
+    return min(1.0, max(-1.0, float(ratio)))
+
+
 def fragmentEntities(entities, tools):
     """Fragment entities with a given OCC tool entity list."""
     if entities is None or tools is None:
@@ -1219,6 +1235,7 @@ def initializeCAD():
 
 def initializeGmsh():
     """Initialize global Gmsh handles and default meshing options."""
+    resetUntangleMeshGeometry()
     # Cache frequently used Gmsh modules.
     gmodel_local = gmsh.model
     globals().update(
@@ -1449,6 +1466,71 @@ def meshCAD(first_mesh=True):
     if first_mesh:
         initializeMesh()
     gmesh.generate(3)
+
+
+def isUntangleMeshGeometryEnabled():
+    """Return whether optional mesh untangling is enabled for replay/output."""
+    return _UNTANGLE_MESH_GEOMETRY
+
+
+def resetUntangleMeshGeometry():
+    """Reset the optional untangle state without modifying the current mesh."""
+    global _UNTANGLE_MESH_GEOMETRY
+    _UNTANGLE_MESH_GEOMETRY = False
+
+
+def untangleMeshGeometry(enabled=True):
+    """Toggle post-generation geometry untangling while preserving the constraints."""
+    global _UNTANGLE_MESH_GEOMETRY
+    enabled = bool(enabled)
+    if enabled:
+        gmesh.optimize(
+            "UntangleMeshGeometry",
+            force=False,
+            niter=1,
+            dimTags=[],
+        )
+    else:
+        gmesh.clear()
+        gmesh.generate(3)
+    _UNTANGLE_MESH_GEOMETRY = enabled
+    print(f"Info    : Mesh untangle {'enabled' if enabled else 'disabled'}")
+    return True
+
+
+def setUntangleMeshGeometryInScript(study_name, enabled=True):
+    """Add or remove UntangleMeshGeometry before the final mesh write in replay."""
+    filepath = _script_path(study_name)
+    if not Path(filepath).exists():
+        return False
+
+    untangle_line = "hexamshcore.untangleMeshGeometry(True)\n"
+    with open(filepath, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    lines = [line for line in lines if line != untangle_line]
+    if enabled:
+        write_indices = [
+            index
+            for index, line in enumerate(lines)
+            if line.strip() == "hexamshcore.writeMesh()\n".strip()
+        ]
+        if write_indices:
+            lines.insert(write_indices[-1], untangle_line)
+        else:
+            finalize_indices = [
+                index
+                for index, line in enumerate(lines)
+                if line.strip() == "gmsh.finalize()"
+            ]
+            if finalize_indices:
+                lines.insert(finalize_indices[-1], untangle_line)
+            else:
+                lines.append(untangle_line)
+
+    with open(filepath, "w", encoding="utf-8") as f:
+        f.writelines(lines)
+    return True
 
 
 def order_curves_into_loop(curves):

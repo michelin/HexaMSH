@@ -247,6 +247,12 @@ Inspect the color map and rotate or zoom the model to locate the lowest-quality
 elements. In HexaMSH's structured blocks, common problem areas are corners,
 narrow regions, curved surfaces, and interfaces between blocks.
 
+After mesh generation, **Untangle mesh** is available in the **Mesh** section.
+A first click applies Gmsh geometry untangling to the existing mesh. A second
+click disables it and regenerates the baseline mesh. The replay script records
+the selected state; untangling does not replace or modify the transfinite
+constraints and node counts.
+
 If low-quality elements are found, click **Remove mesh**. This clears the mesh,
 its meshing rules, and its generated volumes while preserving the current
 geometry partitioning. You can then adjust the node counts or improve the

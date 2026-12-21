@@ -9,6 +9,8 @@ from pathlib import Path
 
 import gmsh
 
+from hexamsh import hexamshcore
+
 
 # ========================
 # UTILS
@@ -55,7 +57,6 @@ def compare_meshes(file_a: Path, file_b: Path) -> bool:
 def main() -> None:
     """Execute test suite against all replay test cases."""
     gmsh.initialize()
-
     root = Path(__file__).resolve().parent
     ok_count, ko_count, skip_count = 0, 0, 0
 

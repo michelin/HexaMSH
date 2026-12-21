@@ -23,6 +23,17 @@ mesh has been generated. Each click cycles through:
 While a quality view is active, geometry and conventional mesh edges and faces
 are hidden so that the element colors remain easy to inspect.
 
+### Optional mesh untangling
+
+After 3D mesh generation, the **Untangle mesh** button is available in the
+**Mesh** section. It applies Gmsh `UntangleMeshGeometry` once to improve the
+existing mesh without changing transfinite constraints or node counts.
+
+- A first click enables untangling.
+- The button becomes active while untangling is enabled.
+- A second click regenerates the baseline mesh and removes the untangling option.
+- The selected state is recorded in `replay.py` and replayed at the same point.
+
 ### Output
 
 - A Gmsh post-processing view containing one quality value per element.

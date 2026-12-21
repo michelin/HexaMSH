@@ -4,6 +4,7 @@ import json
 RATIO_PARAMETER = "Geometry/Add/A point on a curve (ratio)"
 ONE_EDGE_NODES = "Mesh/Set number of nodes on one edge"
 ALL_EDGES_NODES = "Mesh/Set number of nodes on all edges"
+UNTANGLE_MESH = "Mesh/Untangle mesh"
 TOGGLE_SURFACE_VIEW = "View/Toggle surface view"
 MESH_QUALITY_VIEW = "View/Mesh quality"
 # The "Write" section, with the buttons shown under their label.
@@ -14,6 +15,7 @@ BUTTON_LABELS = {
     WRITE_MESH: "Write mesh",
     TOGGLE_SURFACE_VIEW: "Switch surface representation",
     MESH_QUALITY_VIEW: "Mesh quality",
+    UNTANGLE_MESH: "Untangle mesh",
 }
 ONE_EDGE_NODES_PARAMETER = f"{ONE_EDGE_NODES} (nodes)"
 ALL_EDGES_NODES_PARAMETER = f"{ALL_EDGES_NODES} (nodes)"
@@ -76,6 +78,7 @@ GUI_PARAMETERS = json.dumps(
     + [button_parameter(WRITE_CAD)]
     # shown once the CAD is meshed
     + [button_parameter(WRITE_MESH, visible=False)]
+    + [button_parameter(UNTANGLE_MESH, visible=False)]
     + [
         {
             "type": "number",
